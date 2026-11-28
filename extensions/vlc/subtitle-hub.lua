@@ -11,7 +11,7 @@ License: MPL-2.0. Lua 5.1 to 5.5. VLC 4 is not tested.
 Install: see docs/vlc.md. Rule for this file: the top level only defines things. It reads no global.
 --]]
 
-local VERSION = "0.11.0"
+local VERSION = "0.11.1"
 -- Public key of the project owner (anonymous use is allowed on it, daily quota shared by all users).
 -- You can replace it in subtitle-hub.conf with a line: apikey=YOUR_KEY
 local DEFAULT_KEY = "TdJ4T4soAhlw9QhT8vjYP3z9J2l0RLIO"

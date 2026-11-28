@@ -356,7 +356,7 @@ SH.run = function() return "" end -- no network at start (update check)
 activate()
 local function find_label(prefix) for _, wd in ipairs(widgets) do if wd.kind == "label" and wd.text:sub(1, #prefix) == prefix then return wd end end end
 eq(find_label("Dedicated").text:find("Obi-Wan Kenobi", 1, true) ~= nil, true, "the dedication to Obi-Wan Kenobi is in the window (default skin)")
-eq(find_label("SubtitleHub V").text, "SubtitleHub V0.11.0 - free and open, no sign-up, no ads", "version shown")
+eq(find_label("SubtitleHub V").text, "SubtitleHub V0.11.1 - free and open, no sign-up, no ads", "version shown")
 local title_input, list_widget
 for _, wd in ipairs(widgets) do
   if wd.kind == "input" and wd.text == "sh-video" then title_input = wd end

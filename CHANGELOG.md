@@ -2,6 +2,12 @@
 
 Versions follow Semantic Versioning. To release: update the version in `package.json`, move the notes below, then push a tag `vX.Y.Z`. The release workflow packs the VLC extension.
 
+## 0.11.1
+
+- **Web, Obi-Wan skin:** name in capitals as two words (SUBTITLE HUB), gold diamonds around the dedication, tabs with an underline that grows from the center, gold corner frames on cards and the drop zone, thin saber progress bar, notices with an accent bar, parchment panels in the light theme, a saber loading screen, a footer ornament.
+- Entrance animations play once at start and respect `prefers-reduced-motion`.
+- No change to functions, translations, settings or the VLC extension (version number only).
+
 ## 0.11.0
 
 - **A skin dedicated to the master, Obi-Wan Kenobi**, now the default (Settings, "Skin": Obi-Wan Kenobi, Star Wars or Classic).
