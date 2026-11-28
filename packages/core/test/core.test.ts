@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { History, convert, detectFormat, detectLanguage, findCues, fixOverlaps, guessInfo, mergeCues, movieHashFromChunks, outputName, parse, protectTags, replaceAll, resync, serialize, shift, splitCue, validate, folderFor } from "../src";
+import { pickSubtitleName, History, convert, detectFormat, detectLanguage, findCues, fixOverlaps, guessInfo, mergeCues, movieHashFromChunks, outputName, parse, protectTags, replaceAll, resync, serialize, shift, splitCue, validate, folderFor } from "../src";
 
 const SRT = `1
 00:00:01,000 --> 00:00:03,500
@@ -206,6 +206,16 @@ describe("hash, names, language", () => {
     expect(outputName("Movie.2020.en.srt", "es", "vtt")).toBe("Movie.2020.es.vtt");
     expect(folderFor({ title: "The Show", season: 2, episode: 5 })).toBe("The Show/Season 02");
     expect(folderFor({ title: "Movie", year: 2020 })).toBe("Movie (2020)");
+  });
+  it("picks the subtitle next to the video", () => {
+    const names = ["Movie.mkv", "Movie.en.srt", "Movie.es.srt", "Movie.fr.srt", "Other.en.srt", "notes.txt"];
+    expect(pickSubtitleName(names, "Movie.mkv", "es")).toBe("Movie.en.srt");
+    expect(pickSubtitleName(names, "Movie.mkv", "es", "Movie.fr.srt")).toBe("Movie.fr.srt");
+    expect(pickSubtitleName(["Movie.es.srt"], "Movie.mkv", "es")).toBeNull();
+    expect(pickSubtitleName(["Movie.ro.srt", "Movie.de.srt"], "Movie.mkv", "es")).toBe("Movie.ro.srt");
+    expect(pickSubtitleName(["Movie.mkv"], "Movie.mkv", "es")).toBeNull();
+    expect(pickSubtitleName(["Movie 2.en.srt"], "Movie.mkv", "")).toBeNull(); // another movie
+    expect(pickSubtitleName(["Movie.en.SRT"], "Movie.mkv", "es")).toBe("Movie.en.SRT");
   });
   it("detects language", () => {
     expect(detectLanguage("I think that you are not going to have this with them and all")?.lang).toBe("en");

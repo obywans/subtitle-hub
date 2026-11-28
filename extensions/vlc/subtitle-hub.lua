@@ -11,7 +11,7 @@ License: MPL-2.0. Lua 5.1 to 5.5. VLC 4 is not tested.
 Install: see docs/vlc.md. Rule for this file: the top level only defines things. It reads no global.
 --]]
 
-local VERSION = "0.9.0"
+local VERSION = "0.9.1"
 -- Public key of the project owner (anonymous use is allowed on it, daily quota shared by all users).
 -- You can replace it in subtitle-hub.conf with a line: apikey=YOUR_KEY
 local DEFAULT_KEY = "TdJ4T4soAhlw9QhT8vjYP3z9J2l0RLIO"
@@ -964,10 +964,26 @@ end
 function SH.build_url(site, p)
   if site:sub(-1) ~= "/" then site = site .. "/" end
   local parts = {}
-  for _, k in ipairs({ "name", "hash", "size", "lang", "to", "dir" }) do
+  for _, k in ipairs({ "name", "hash", "size", "lang", "to", "dir", "sub" }) do
     if p[k] and p[k] ~= "" then parts[#parts + 1] = k .. "=" .. SH.url_encode(tostring(p[k])) end
   end
   return site .. "#/vlc?" .. table.concat(parts, "&")
+end
+
+-- Pick the subtitle file next to the video that the web app should translate: it starts with the video name,
+-- English first, never one that is already in the target language. names: the list of the folder. Returns a name or nil.
+function SH.pick_sub(names, base, to)
+  local best, best_score = nil, 0
+  for _, n in ipairs(names or {}) do
+    if type(n) == "string" and n:sub(1, #base + 1) == base .. "." and SH.is_subtitle_path(n) then -- "Movie 2.srt" is another movie
+      local low = n:lower()
+      local score = 2
+      if low:find("%.en%.") then score = 3 end
+      if to and to ~= "" and low:find("%." .. to:lower() .. "%.") then score = 0 end
+      if score > best_score then best, best_score = n, score end
+    end
+  end
+  return best
 end
 
 function SH.open_command(url, os_name)
@@ -1327,7 +1343,13 @@ local function on_open_web()
   if not v then status(why); return end
   local hash, size
   if v.path then local h, s = SH.moviehash(v.path); if h then hash, size = h, s end end
-  local url = SH.build_url(c.site, { name = v.name, hash = hash, size = size, lang = c.lang, to = c.to, dir = v.path and SH.parent_name(v.path) or "" })
+  -- The subtitle file next to the video (if VLC lets us read the folder), so the web page can find it by itself.
+  local sub
+  if v.path and vlc.net and vlc.net.opendir then
+    local okd, names = pcall(vlc.net.opendir, (SH.split_path(v.path)))
+    if okd and type(names) == "table" then sub = SH.pick_sub(names, SH.strip_ext(v.name), c.to) end
+  end
+  local url = SH.build_url(c.site, { name = v.name, hash = hash, size = size, lang = c.lang, to = c.to, dir = v.path and SH.parent_name(v.path) or "", sub = sub })
   os.execute(SH.open_command(url, SH.os_name()))
   status(T("Opened SubtitleHub in your browser."))
 end

@@ -30,3 +30,21 @@ export function folderFor(info: MediaInfo): string {
   if (info.season !== undefined) return `${info.title}/Season ${String(info.season).padStart(2, "0")}`;
   return info.year ? `${info.title} (${info.year})` : info.title;
 }
+
+/**
+ * Choose the subtitle file next to a video from a list of file names.
+ * Only subtitle files that start with the video name (or equal `hint`). The hint wins, then English,
+ * then any other language. A file already in the target language is never chosen. Returns null if none fits.
+ */
+export function pickSubtitleName(names: string[], videoName: string, target = "", hint = ""): string | null {
+  const base = videoName.replace(/\.[A-Za-z0-9]{2,4}$/, "");
+  const t = target.toLowerCase();
+  let best: string | null = null;
+  let bestScore = 0;
+  for (const n of names) {
+    if (!/\.(srt|vtt|ass|ssa|sub|sbv)$/i.test(n) || !(n === hint || n.startsWith(base + "."))) continue; // "Movie 2.srt" is another movie
+    const score = n === hint ? 4 : t && n.toLowerCase().includes("." + t + ".") ? 0 : /\.en\./i.test(n) ? 3 : 2;
+    if (score > bestScore) { best = n; bestScore = score; }
+  }
+  return best;
+}

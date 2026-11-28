@@ -47,7 +47,7 @@ const en = {
   myMemoryOk: "I agree to send subtitle text to MyMemory (online, daily quota).",
   email: "Email for MyMemory (raises the quota, optional)",
   settingsSaved: "Settings saved.",
-  vlcTitle: "From VLC", vlcStep1: "Choose the subtitle file (.srt) or drag it into the box below. The video folder is open in your file manager: the file is there.", vlcStep2: "SubtitleHub translates it to the language you pick, on your device.", vlcStep3: "Click “Save next to the video”. Then, in VLC, click “Load subtitle”.", vlcNeedFile: "Add the subtitle file first.", vlcFindOnline: "Find subtitles online",
+  vlcTitle: "From VLC", vlcStep1: "Click “Find the subtitle next to the video”. Your browser asks to see the video folder: allow it (once). Do not open the file with a double click in Explorer: that only asks for a program.", vlcFind: "Find the subtitle next to the video", vlcNotFound: "No subtitle file found next to the video. Choose it with the box below.", vlcStep2: "SubtitleHub translates it to the language you pick, on your device.", vlcStep3: "Click “Save next to the video”. Then, in VLC, click “Load subtitle”.", vlcNeedFile: "Add the subtitle file first.", vlcFindOnline: "Find subtitles online",
   footer: "Free and open. Nobody has to sign up anywhere, and nobody has to pay for a free service. No ads. We do not seek credit or a name: every source keeps its own credit.",
 };
 export type Key = keyof typeof en;
@@ -96,7 +96,7 @@ const es: Record<Key, string> = {
   myMemoryOk: "Acepto enviar el texto de los subtítulos a MyMemory (en línea, con cuota diaria).",
   email: "Correo para MyMemory (sube la cuota, opcional)",
   settingsSaved: "Ajustes guardados.",
-  vlcTitle: "Desde VLC", vlcStep1: "Elige el archivo de subtítulos (.srt) o arrástralo a la caja de abajo. La carpeta del vídeo está abierta en tu gestor de archivos: el archivo está ahí.", vlcStep2: "SubtitleHub lo traduce al idioma que elijas, en tu dispositivo.", vlcStep3: "Pulsa «Guardar junto al vídeo». Luego, en VLC, pulsa «Cargar subtítulo».", vlcNeedFile: "Añade primero el archivo de subtítulos.", vlcFindOnline: "Buscar subtítulos en línea",
+  vlcTitle: "Desde VLC", vlcStep1: "Pulsa «Buscar el subtítulo junto al vídeo». El navegador pide ver la carpeta del vídeo: permítelo (una vez). No abras el archivo con doble clic en el Explorador: eso solo pregunta por un programa.", vlcFind: "Buscar el subtítulo junto al vídeo", vlcNotFound: "No hay ningún subtítulo junto al vídeo. Elígelo con la caja de abajo.", vlcStep2: "SubtitleHub lo traduce al idioma que elijas, en tu dispositivo.", vlcStep3: "Pulsa «Guardar junto al vídeo». Luego, en VLC, pulsa «Cargar subtítulo».", vlcNeedFile: "Añade primero el archivo de subtítulos.", vlcFindOnline: "Buscar subtítulos en línea",
   footer: "Libre y gratuito. Nadie tiene que registrarse en ningún sitio ni pagar por un servicio gratuito. Sin publicidad. No buscamos mérito ni nombre: cada fuente conserva el suyo.",
 };
 
@@ -144,7 +144,7 @@ const ro: Record<Key, string> = {
   myMemoryOk: "Sunt de acord să trimit textul subtitrării către MyMemory (online, cu cotă zilnică).",
   email: "E-mail pentru MyMemory (mărește cota, opțional)",
   settingsSaved: "Setări salvate.",
-  vlcTitle: "Din VLC", vlcStep1: "Alege fișierul de subtitrare (.srt) sau trage-l în caseta de mai jos. Folderul videoclipului este deschis în managerul de fișiere: fișierul este acolo.", vlcStep2: "SubtitleHub îl traduce în limba aleasă, pe dispozitivul tău.", vlcStep3: "Apasă „Salvează lângă video”. Apoi, în VLC, apasă „Încarcă subtitrarea”.", vlcNeedFile: "Adaugă mai întâi fișierul de subtitrare.", vlcFindOnline: "Caută subtitrări online",
+  vlcTitle: "Din VLC", vlcStep1: "Apasă „Caută subtitrarea de lângă video”. Browserul cere să vadă folderul videoclipului: permite (o singură dată). Nu deschide fișierul cu dublu clic în Explorer: asta doar întreabă cu ce program să-l deschidă.", vlcFind: "Caută subtitrarea de lângă video", vlcNotFound: "Nu s-a găsit nicio subtitrare lângă video. Alege-o cu caseta de mai jos.", vlcStep2: "SubtitleHub îl traduce în limba aleasă, pe dispozitivul tău.", vlcStep3: "Apasă „Salvează lângă video”. Apoi, în VLC, apasă „Încarcă subtitrarea”.", vlcNeedFile: "Adaugă mai întâi fișierul de subtitrare.", vlcFindOnline: "Caută subtitrări online",
   footer: "Liber și gratuit. Nimeni nu trebuie să se înregistreze nicăieri sau să plătească pentru un serviciu gratuit. Fără reclame. Nu căutăm merit sau nume: fiecare sursă își păstrează propriul merit.",
 };
 

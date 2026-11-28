@@ -8,7 +8,7 @@ import { notify, state } from "../state";
 import { kvGet, kvSet } from "../store";
 
 /** Parameters that the VLC extension puts in the URL fragment: #/vlc?name=...&hash=...&lang=es,en&to=es */
-export interface VlcParams { name: string; hash: string; langs: string[]; to: string; dir: string }
+export interface VlcParams { name: string; hash: string; langs: string[]; to: string; dir: string; sub: string }
 
 export function parseVlc(): VlcParams | null {
   const m = /^#\/vlc\?(.*)$/.exec(location.hash);
@@ -16,7 +16,7 @@ export function parseVlc(): VlcParams | null {
   const p = new URLSearchParams(m[1]);
   const name = p.get("name") ?? "";
   if (!name) return null;
-  return { name, hash: p.get("hash") ?? "", langs: (p.get("lang") ?? "").split(",").filter(Boolean), to: p.get("to") ?? "", dir: p.get("dir") ?? "" };
+  return { name, hash: p.get("hash") ?? "", langs: (p.get("lang") ?? "").split(",").filter(Boolean), to: p.get("to") ?? "", dir: p.get("dir") ?? "", sub: p.get("sub") ?? "" };
 }
 
 let results: SearchResult[] = [];

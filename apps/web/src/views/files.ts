@@ -1,4 +1,4 @@
-import { FORMATS, outputName, serialize, type Format } from "@subtitle-hub/core";
+import { FORMATS, outputName, pickSubtitleName, serialize, type Format } from "@subtitle-hub/core";
 import { h, toast } from "../dom";
 import { t } from "../i18n";
 import { addFiles, downloadItem, downloadZip, outName, resultOf, run } from "../pipeline";
@@ -13,7 +13,23 @@ let from = "auto";
 let vlcTarget = "";
 
 /** The steps for a user who comes from the VLC extension: choose the .srt, translate, save next to the video. */
-function vlcBanner(vlc: NonNullable<ReturnType<typeof parseVlc>>): HTMLElement {
+/** Read the subtitle that sits next to the video from the folder the user allowed. No Explorer, no file picker. */
+async function findNextToVideo(vlc: NonNullable<ReturnType<typeof parseVlc>>, onFiles: (f: File[]) => Promise<void>, pickInput: () => void) {
+  try {
+    const dir = await ensureDir(); // first: the browser needs the click
+    if (dir === undefined) return;
+    if (!dir) { pickInput(); return; } // browser without folder access
+    const handles = new Map<string, { getFile(): Promise<File> }>();
+    for await (const [name, hd] of dir.entries()) if (hd.kind === "file") handles.set(name, hd);
+    const chosen = pickSubtitleName([...handles.keys()], vlc.name, vlcTarget, vlc.sub);
+    if (!chosen) { toast(t("vlcNotFound"), "error"); pickInput(); return; }
+    await onFiles([await handles.get(chosen)!.getFile()]);
+  } catch (e) {
+    if (!(e instanceof DOMException && e.name === "AbortError")) toast(e instanceof Error ? e.message : String(e), "error");
+  }
+}
+
+function vlcBanner(vlc: NonNullable<ReturnType<typeof parseVlc>>, onFiles: (f: File[]) => Promise<void>, pickInput: () => void): HTMLElement {
   const s = state.settings;
   const done = state.items.filter((i) => i.status === "done" && i.out);
   const busy = state.items.some((i) => i.status === "working" || i.status === "queued");
@@ -35,7 +51,8 @@ function vlcBanner(vlc: NonNullable<ReturnType<typeof parseVlc>>): HTMLElement {
   return h("div", { class: "card" },
     h("h2", {}, `${t("vlcTitle")}: ${vlc.name}`),
     h("ol", { class: "steps" }, h("li", {}, t("vlcStep1")), h("li", {}, t("vlcStep2")), h("li", {}, t("vlcStep3"))),
-    h("div", { class: "toolbar" }, h("div", { class: "field" }, h("label", { for: "vlc-to" }, t("translateTo")), target), save,
+    h("div", { class: "toolbar" }, h("div", { class: "field" }, h("label", { for: "vlc-to" }, t("translateTo")), target),
+      h("button", { class: "btn primary", disabled: busy, onclick: () => void findNextToVideo(vlc, onFiles, pickInput) }, t("vlcFind")), save,
       h("button", { class: "btn ghost", onclick: () => { state.tab = "sources"; notify(); } }, t("vlcFindOnline"))));
 }
 
@@ -96,7 +113,7 @@ export function filesView(): HTMLElement {
   const zipBtn = h("button", { class: "btn", disabled: !state.items.length, onclick: () => downloadZip(state.items, organize) }, t("downloadZip"));
   const org = h("label", { class: "check" }, h("input", { type: "checkbox", checked: organize, onchange: (e: Event) => (organize = (e.target as HTMLInputElement).checked) }), t("organize"));
 
-  return h("section", {}, vlc ? vlcBanner(vlc) : null, drop, input,
+  return h("section", {}, vlc ? vlcBanner(vlc, (fs) => handle(fs), () => input.click()) : null, drop, input,
     h("div", { class: "toolbar" }, label("fmt", t("convertTo"), fmtSel), label("from", t("translateFrom"), fromSel), label("to", t("translateTo"), toSel), label("engine", t("engine"), engSel), go),
     note, list, h("div", { class: "toolbar" }, zipBtn, org));
 

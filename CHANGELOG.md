@@ -2,6 +2,12 @@
 
 Versions follow Semantic Versioning. To release: update the version in `package.json`, move the notes below, then push a tag `vX.Y.Z`. The release workflow packs the VLC extension.
 
+## 0.9.1
+
+- **Translate from VLC without Explorer.** The web page opened by "Translate in SubtitleHub" has a main button "Find the subtitle next to the video". The browser asks once to see the video folder, then the page reads the subtitle by itself (English first, never a file already in the target language) and translates it. No more double click on the .srt in Explorer (Windows asks "Select an app to open this file" there). The extension passes the name of the subtitle file it sees next to the video.
+- The choice of the file is tested (`pickSubtitleName` in the core and `SH.pick_sub` in the extension), including a similar name such as "Movie 2.en.srt", which is another movie.
+- The folder-reading button is not tested in a real browser with a permission window (an automatic test cannot answer that window). The choice logic, the page and the fallback are tested.
+
 ## 0.9.0
 
 - **Installers close and reopen VLC by themselves.** `install.ps1` (Windows) and `install.sh` (macOS, Linux) close VLC if it is open, install, and open VLC again (only if it was open). No more "close VLC and open it again". Opt out with `SUBTITLEHUB_NO_RESTART=1`.

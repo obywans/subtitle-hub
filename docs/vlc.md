@@ -81,7 +81,9 @@ More buttons:
 
 - **Load subtitle:** loads `<video>.<language>.srt` from the video folder, then from Downloads. Type a full path in "Subtitle file or folder" to load another file or search another folder.
 - **Open video folder:** shows the video in your file manager.
-- **Translate in SubtitleHub:** opens the web app with the video data (name, language, folder). The web page shows three steps: (1) choose the subtitle file (.srt) or drag it into the box (use **Open video folder** first: it opens your file manager with the video selected, and the subtitle is next to it); (2) the app translates it on your device to the language in "Translate to" (set it in the extension window; if empty, the web page asks); (3) click **Save next to the video**. The file is saved as `<video>.<language>.srt`. In Chrome, Edge and Brave the app writes it into the video folder (you pick the folder once). In other browsers it downloads the file with that name: move it next to the video. Then click **Load subtitle** in VLC.
+- **Translate in SubtitleHub:** opens the web app with the video data (name, language, folder, and the subtitle file that sits next to the video). The page shows three steps: (1) click **Find the subtitle next to the video**: the browser asks once to see the video folder, and the page reads the subtitle (English first) by itself; (2) it translates on your device to the language in "Translate to" (set it in the extension window; if empty, the page asks); (3) click **Save next to the video**: the file is saved as `<video>.<language>.srt`. Then click **Load subtitle** in VLC. In Chrome, Edge and Brave all of this works inside the page. In a browser without folder access (Firefox, Safari) the button opens a file picker and the file is downloaded with the right name: move it next to the video.
+
+  **Do not open the .srt with a double click in the file manager.** Windows then asks "Select an app to open this file": that is normal and not the way to upload it. The button **Open video folder** is only for looking at the folder.
 
 ## How it works
 
