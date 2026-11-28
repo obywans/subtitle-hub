@@ -2,6 +2,14 @@
 
 Versions follow Semantic Versioning. To release: update the version in `package.json`, move the notes below, then push a tag `vX.Y.Z`. The release workflow packs the VLC extension.
 
+## 0.11.0
+
+- **A skin dedicated to the master, Obi-Wan Kenobi**, now the default (Settings, "Skin": Obi-Wan Kenobi, Star Wars or Classic).
+- **Web:** night on Tatooine with two suns and dunes, serif titles in robe colors, a blue saber with a hilt under the header, a dedication line ("Dedicated to the master, Obi-Wan Kenobi") and a Jedi cream and brown "Light side" theme. Original CSS, no image, logo or font from the films.
+- **Obi-Wan lines** in messages, in English, Spanish and Romanian: "The Force will be with you. Always.", "Hello there!", "Use the Force", "Your eyes can deceive you. Don't trust them.", "These aren't the droids you're looking for.", "I have a bad feeling about this."
+- **VLC extension:** the same lines in the status line and the update window, and the dedication in the bottom line.
+- Users who already chose Star Wars or Classic keep their choice.
+
 ## 0.10.0
 
 - **Skins.** New setting "Skin" in the web app and in the VLC extension: **Star Wars** (default) or **Classic**.

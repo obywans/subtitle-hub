@@ -56,6 +56,7 @@ const en = {
   tribute: "obywans — in honour of the master, Obi-Wan Kenobi. Hello there!",
   forceWith: "May the Force be with you.", badFeeling: "I have a bad feeling about this.", droids: "These aren't the droids you're looking for.", farAway: "A long time ago, in a galaxy far, far away…",
   skinLabel: "Skin", skinStarWars: "Star Wars", skinClassic: "Classic (plain)",
+  skinObiWan: "Obi-Wan Kenobi (dedication)", dedication: "Dedicated to the master, Obi-Wan Kenobi",
   vlcTitle: "From VLC", vlcStep1: "Click “Find the subtitle next to the video”. Your browser asks to see the video folder: allow it (once). Do not open the file with a double click in Explorer: that only asks for a program.", vlcFind: "Find the subtitle next to the video", vlcNotFound: "These aren't the droids you're looking for. No subtitle file found next to the video. Choose it with the box below.", vlcStep2: "SubtitleHub translates it to the language you pick, on your device.", vlcStep3: "Click “Save next to the video”. Then, in VLC, click “Load subtitle”.", vlcNeedFile: "Add the subtitle file first.", vlcFindOnline: "Find subtitles online",
   footer: "Free and open. Nobody has to sign up anywhere, and nobody has to pay for a free service. No ads. We do not seek credit or a name: every source keeps its own credit.",
 };
@@ -114,6 +115,7 @@ const es: Record<Key, string> = {
   tribute: "obywans — en honor al maestro Obi-Wan Kenobi. Hello there!",
   forceWith: "Que la Fuerza te acompañe.", badFeeling: "Tengo un mal presentimiento sobre esto.", droids: "Estos no son los droides que buscáis.", farAway: "Hace mucho tiempo, en una galaxia muy, muy lejana…",
   skinLabel: "Skin", skinStarWars: "Star Wars", skinClassic: "Clásico (sencillo)",
+  skinObiWan: "Obi-Wan Kenobi (dedicatoria)", dedication: "Dedicado al maestro Obi-Wan Kenobi",
   vlcTitle: "Desde VLC", vlcStep1: "Pulsa «Buscar el subtítulo junto al vídeo». El navegador pide ver la carpeta del vídeo: permítelo (una vez). No abras el archivo con doble clic en el Explorador: eso solo pregunta por un programa.", vlcFind: "Buscar el subtítulo junto al vídeo", vlcNotFound: "Estos no son los droides que buscáis. No hay ningún subtítulo junto al vídeo. Elígelo con la caja de abajo.", vlcStep2: "SubtitleHub lo traduce al idioma que elijas, en tu dispositivo.", vlcStep3: "Pulsa «Guardar junto al vídeo». Luego, en VLC, pulsa «Cargar subtítulo».", vlcNeedFile: "Añade primero el archivo de subtítulos.", vlcFindOnline: "Buscar subtítulos en línea",
   footer: "Libre y gratuito. Nadie tiene que registrarse en ningún sitio ni pagar por un servicio gratuito. Sin publicidad. No buscamos mérito ni nombre: cada fuente conserva el suyo.",
 };
@@ -171,6 +173,7 @@ const ro: Record<Key, string> = {
   tribute: "obywans — în cinstea maestrului Obi-Wan Kenobi. Hello there!",
   forceWith: "Fie ca Forța să fie cu tine.", badFeeling: "Am o presimțire proastă în legătură cu asta.", droids: "Acestea nu sunt droizii pe care îi căutați.", farAway: "Cu mult timp în urmă, într-o galaxie îndepărtată, foarte îndepărtată…",
   skinLabel: "Skin", skinStarWars: "Star Wars", skinClassic: "Clasic (simplu)",
+  skinObiWan: "Obi-Wan Kenobi (dedicație)", dedication: "Dedicat maestrului Obi-Wan Kenobi",
   vlcTitle: "Din VLC", vlcStep1: "Apasă „Caută subtitrarea de lângă video”. Browserul cere să vadă folderul videoclipului: permite (o singură dată). Nu deschide fișierul cu dublu clic în Explorer: asta doar întreabă cu ce program să-l deschidă.", vlcFind: "Caută subtitrarea de lângă video", vlcNotFound: "Acestea nu sunt droizii pe care îi căutați. Nu s-a găsit nicio subtitrare lângă video. Alege-o cu caseta de mai jos.", vlcStep2: "SubtitleHub îl traduce în limba aleasă, pe dispozitivul tău.", vlcStep3: "Apasă „Salvează lângă video”. Apoi, în VLC, apasă „Încarcă subtitrarea”.", vlcNeedFile: "Adaugă mai întâi fișierul de subtitrare.", vlcFindOnline: "Caută subtitrări online",
   footer: "Liber și gratuit. Nimeni nu trebuie să se înregistreze nicăieri sau să plătească pentru un serviciu gratuit. Fără reclame. Nu căutăm merit sau nume: fiecare sursă își păstrează propriul merit.",
 };
@@ -181,15 +184,24 @@ const plain: Record<Lang, Partial<Record<Key, string>>> = {
   es: { done: "Hecho", failed: "Error", queued: "En espera", working: "En curso", noFiles: "Todavía no hay archivos.", partialErrors: "Algunos subtítulos no se tradujeron y conservan el texto original.", noIssues: "No hay problemas.", vlcNotFound: "No hay ningún subtítulo junto al vídeo. Elígelo con la caja de abajo.", themeLight: "Claro", themeDark: "Oscuro" },
   ro: { done: "Gata", failed: "Eșuat", queued: "În așteptare", working: "În lucru", noFiles: "Niciun fișier încă.", partialErrors: "Unele replici nu au putut fi traduse și păstrează textul original.", noIssues: "Nicio problemă găsită.", vlcNotFound: "Nu s-a găsit nicio subtitrare lângă video. Alege-o cu caseta de mai jos.", themeLight: "Luminoasă", themeDark: "Întunecată" },
 };
+// Lines of Obi-Wan Kenobi for the "obiwan" skin. Texts not listed here use the Star Wars skin wording.
+const obi: Record<Lang, Partial<Record<Key, string>>> = {
+  en: { done: "The Force will be with you. Always", forceWith: "The Force will be with you. Always.", working: "Use the Force", queued: "Waiting", noFiles: "Hello there! Drop a subtitle file.",
+        partialErrors: "Your eyes can deceive you. Don't trust them: some cues could not be translated and keep their original text.", noIssues: "No problems found.", farAway: "Dedicated to the master, Obi-Wan Kenobi" },
+  es: { done: "La Fuerza estará contigo. Siempre", forceWith: "La Fuerza estará contigo. Siempre.", working: "Usa la Fuerza", queued: "En espera", noFiles: "Hello there! Suelta un archivo de subtítulos.",
+        partialErrors: "Tus ojos pueden engañarte. No confíes en ellos: algunos subtítulos no se pudieron traducir y conservan el texto original.", noIssues: "No hay problemas.", farAway: "Dedicado al maestro Obi-Wan Kenobi" },
+  ro: { done: "Forța va fi cu tine. Mereu", forceWith: "Forța va fi cu tine. Mereu.", working: "Folosește Forța", queued: "În așteptare", noFiles: "Hello there! Trage un fișier de subtitrare.",
+        partialErrors: "Ochii te pot înșela. Nu te încrede în ei: unele replici nu au putut fi traduse și păstrează textul original.", noIssues: "Nicio problemă găsită.", farAway: "Dedicat maestrului Obi-Wan Kenobi" },
+};
 const dict = { en, es, ro } as Record<Lang, Record<Key, string>>;
 let current: Lang = "en";
 export const setLang = (l: Lang) => { current = l; document.documentElement.lang = l; };
 export const getLang = () => current;
-export type Skin = "starwars" | "classic";
-let skin: Skin = "starwars";
+export type Skin = "obiwan" | "starwars" | "classic";
+let skin: Skin = "obiwan";
 export const setSkin = (s: Skin) => { skin = s; document.documentElement.dataset.skin = s; };
 export const getSkin = () => skin;
-export const t = (k: Key): string => (skin === "classic" && plain[current][k]) || dict[current][k] || dict.en[k];
+export const t = (k: Key): string => (skin === "classic" && plain[current][k]) || (skin === "obiwan" && obi[current][k]) || dict[current][k] || dict.en[k];
 export const initialLang = (): Lang => {
   const l = navigator.language.toLowerCase();
   return l.startsWith("es") ? "es" : l.startsWith("ro") ? "ro" : "en";

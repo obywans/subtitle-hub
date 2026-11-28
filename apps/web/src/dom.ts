@@ -18,7 +18,7 @@ export function h<K extends keyof HTMLElementTagNameMap>(tag: K, props: Record<s
 export function toast(msg: string, kind: "info" | "ok" | "error" = "info") {
   document.getElementById("live")!.textContent = msg;
   // Success and error carry a short line from the films. Plain information does not.
-  const quote = getSkin() !== "starwars" ? "" : kind === "ok" ? t("forceWith") : kind === "error" ? t("badFeeling") : "";
+  const quote = getSkin() === "classic" ? "" : kind === "ok" ? t("forceWith") : kind === "error" ? t("badFeeling") : "";
   const el = h("div", { class: "toast " + kind, role: kind === "error" ? "alert" : "status" }, quote ? h("strong", {}, quote) : null, quote ? h("br") : null, msg);
   document.body.append(el);
   setTimeout(() => el.remove(), kind === "error" ? 8000 : 3500);

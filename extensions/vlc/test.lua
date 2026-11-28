@@ -77,9 +77,9 @@ eq(SH.search_url({ query = "The Matrix", languages = "en", season = 1, episode =
    "https://api.opensubtitles.com/api/v1/subtitles?episode_number=2&languages=en&query=the+matrix&season_number=1", "search_url sorted")
 eq(SH.search_url({ hash = "ABCDEF0123456789", languages = "pt-br" }), "https://api.opensubtitles.com/api/v1/subtitles?languages=pt-br&moviehash=abcdef0123456789", "search_url hash")
 local cmd = SH.curl_cmd("darwin", { url = "https://x/y?a=b&c=d", key = "K", out_file = "/t/it's.srt", follow = true })
-eq(cmd, "curl -s -S --max-time 30 -A 'SubtitleHub v0.10.0' -H 'Api-Key: K' -H 'Accept: application/json' --create-dirs -o '/t/it'\\''s.srt' -L 'https://x/y?a=b&c=d' 2>&1", "curl mac")
+eq(cmd, "curl -s -S --max-time 30 -A 'SubtitleHub v0.11.0' -H 'Api-Key: K' -H 'Accept: application/json' --create-dirs -o '/t/it'\\''s.srt' -L 'https://x/y?a=b&c=d' 2>&1", "curl mac")
 cmd = SH.curl_cmd("windows", { url = "https://x/y?a=b&c=d", key = "K", body_file = "C:\\u\\b.json" })
-eq(cmd, 'curl.exe -s -S --max-time 30 -A "SubtitleHub v0.10.0" -H "Api-Key: K" -H "Accept: application/json" -H "Content-Type: application/json" --data-binary "@C:\\u\\b.json" "https://x/y?a=b&c=d" 2>&1', "curl windows")
+eq(cmd, 'curl.exe -s -S --max-time 30 -A "SubtitleHub v0.11.0" -H "Api-Key: K" -H "Accept: application/json" -H "Content-Type: application/json" --data-binary "@C:\\u\\b.json" "https://x/y?a=b&c=d" 2>&1', "curl windows")
 
 -- search with a fake runner
 local fake = '{"total_count":3,"data":[{"id":"1","attributes":{"language":"es","release":"Rel A","download_count":10,"files":[{"file_id":11,"file_name":"a"}]}},'
@@ -289,7 +289,7 @@ end)
 eq(m2, nil, "download json instead of file"); eq(io.open(target, "rb"), nil, "bad file removed")
 
 -- self update: versions, check, install with checks
-eq(SH.version_newer("0.10.0", "0.9.2"), true, "0.10.0 newer than 0.9.2"); eq(SH.version_newer("0.10.0", "0.10.0"), false, "same version"); eq(SH.version_newer("0.5.9", "0.10.0"), false, "older")
+eq(SH.version_newer("0.11.0", "0.9.2"), true, "0.11.0 newer than 0.9.2"); eq(SH.version_newer("0.11.0", "0.11.0"), false, "same version"); eq(SH.version_newer("0.5.9", "0.11.0"), false, "older")
 eq(SH.version_newer("1.0.0", "0.99.99"), true, "major")
 local up = SH.check_update(function(c) eq(c:find("api.github.com/repos/obywans/subtitle-hub/releases/latest", 1, true) ~= nil, true, "release url"); return '{"tag_name":"v9.9.9","html_url":"https://github.com/obywans/subtitle-hub/releases/tag/v9.9.9"}' end)
 eq(up.version, "9.9.9", "update found"); eq(up.tag, "v9.9.9", "tag")
@@ -355,8 +355,8 @@ local real_run = SH.run
 SH.run = function() return "" end -- no network at start (update check)
 activate()
 local function find_label(prefix) for _, wd in ipairs(widgets) do if wd.kind == "label" and wd.text:sub(1, #prefix) == prefix then return wd end end end
-eq(find_label("obywans").text:find("Obi-Wan Kenobi", 1, true) ~= nil, true, "the tribute line is in the window")
-eq(find_label("SubtitleHub V").text, "SubtitleHub V0.10.0 - free and open, no sign-up, no ads", "version shown")
+eq(find_label("Dedicated").text:find("Obi-Wan Kenobi", 1, true) ~= nil, true, "the dedication to Obi-Wan Kenobi is in the window (default skin)")
+eq(find_label("SubtitleHub V").text, "SubtitleHub V0.11.0 - free and open, no sign-up, no ads", "version shown")
 local title_input, list_widget
 for _, wd in ipairs(widgets) do
   if wd.kind == "input" and wd.text == "sh-video" then title_input = wd end
@@ -411,13 +411,18 @@ SH.set_ui({ ui = "en", skin = "starwars" })
 eq(SH.Q("May the Force be with you."), "May the Force be with you.", "starwars: the line"); eq(SH.QS("May the Force be with you."), " May the Force be with you.", "starwars: the line after a space")
 SH.set_ui({ ui = "es", skin = "starwars" }); eq(SH.Q("May the Force be with you."), "Que la Fuerza te acompañe.", "starwars in Spanish")
 SH.set_ui({ ui = "ro", skin = "starwars" }); eq(SH.Q("May the Force be with you."), "Fie ca Forța să fie cu tine.", "starwars in Romanian")
+SH.set_ui({ ui = "en", skin = "obiwan" })
+eq(SH.Q("May the Force be with you."), "The Force will be with you. Always.", "obiwan: his line for success"); eq(SH.Q("A new hope!"), "Hello there!", "obiwan: Hello there!")
+eq(SH.Q("These aren't the droids you're looking for."), "These aren't the droids you're looking for.", "obiwan: the droids line is his"); eq(SH.QS("May the Force be with you."), " The Force will be with you. Always.", "obiwan: after a space")
+SH.set_ui({ ui = "es", skin = "obiwan" }); eq(SH.Q("May the Force be with you."), "La Fuerza estará contigo. Siempre.", "obiwan in Spanish")
+SH.set_ui({ ui = "ro", skin = "obiwan" }); eq(SH.Q("May the Force be with you."), "Forța va fi cu tine. Mereu.", "obiwan in Romanian")
 SH.set_ui({ ui = "en", skin = "classic" })
 eq(SH.Q("May the Force be with you."), "", "classic: no line"); eq(SH.QS("May the Force be with you."), "", "classic: no line after a space")
-SH.set_ui({ ui = "en" }); eq(SH.Q("A new hope!"), "A new hope!", "no skin set means Star Wars")
-local rcs = SH.load_conf(); eq(rcs.skin, "starwars", "default skin is Star Wars")
+SH.set_ui({ ui = "en" }); eq(SH.Q("A new hope!"), "Hello there!", "no skin set means the Obi-Wan skin")
+local rcs = SH.load_conf(); eq(rcs.skin, "obiwan", "default skin is the Obi-Wan skin")
 rcs.skin = "classic"; SH.save_conf(rcs); eq(SH.load_conf().skin, "classic", "skin survives save and load"); os.remove(TMP .. "/subtitle-hub.conf")
 -- every movie line exists in Spanish and Romanian
-for _, key in ipairs({ "May the Force be with you.", "I have a bad feeling about this. ", "These aren't the droids you're looking for.", "A new hope!", " The Force is strong with this one." }) do
+for _, key in ipairs({ "May the Force be with you.", "I have a bad feeling about this. ", "These aren't the droids you're looking for.", "A new hope!", " The Force is strong with this one.", "The Force will be with you. Always.", "Dedicated to the master, Obi-Wan Kenobi. Hello there!" }) do
   eq(SH.TR.es[key] ~= nil and SH.TR.ro[key] ~= nil, true, "line translated: " .. key)
 end
 SH.set_ui({ ui = "en", skin = "starwars" })

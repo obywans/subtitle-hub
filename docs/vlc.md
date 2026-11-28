@@ -43,7 +43,7 @@ Settings, "Interface language": Auto, English, Español or Română. Auto follow
 
 ## Skin
 
-Settings, "Skin": **Star Wars** (default) or **Classic**. In the Star Wars skin the status line ends successes with "May the Force be with you.", starts errors with "I have a bad feeling about this.", says "These aren't the droids you're looking for." when there is no result, and the update window opens with "A new hope!". Classic shows plain messages. The film lines are translated to Spanish and Romanian. A VLC window cannot change its colors, so the skin changes only the wording.
+Settings, "Skin": **Obi-Wan Kenobi** (default, the dedication skin), **Star Wars** or **Classic**. In the Obi-Wan skin the status line ends successes with "The Force will be with you. Always.", starts errors with "I have a bad feeling about this.", says "These aren't the droids you're looking for." when there is no result, the update window opens with "Hello there!", and the bottom line is the dedication to the master. The Star Wars skin uses lines such as "May the Force be with you." and "A new hope!". Classic shows plain messages. The lines are translated to Spanish and Romanian. A VLC window cannot change its colors, so the skin changes only the wording. The web app also changes the whole look.
 
 ## Console windows on Windows
 

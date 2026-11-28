@@ -11,7 +11,7 @@ License: MPL-2.0. Lua 5.1 to 5.5. VLC 4 is not tested.
 Install: see docs/vlc.md. Rule for this file: the top level only defines things. It reads no global.
 --]]
 
-local VERSION = "0.10.0"
+local VERSION = "0.11.0"
 -- Public key of the project owner (anonymous use is allowed on it, daily quota shared by all users).
 -- You can replace it in subtitle-hub.conf with a line: apikey=YOUR_KEY
 local DEFAULT_KEY = "TdJ4T4soAhlw9QhT8vjYP3z9J2l0RLIO"
@@ -1050,7 +1050,7 @@ SH.file_exists = file_exists
 -- Settings in the VLC user data folder: key=value lines. ------------------------------------------------
 local CONF_DEFAULTS = {
   site = DEFAULT_SITE, lang = "en", lang2 = "", lang3 = "", to = "", apikey = "", username = "", password = "",
-  behavior = "save_load", langext = "yes", removetags = "no", source_os = "yes", source_gd = "yes", source_yts = "yes", autoupdate = "yes", updfail = "0", ui = "auto", skin = "starwars",
+  behavior = "save_load", langext = "yes", removetags = "no", source_os = "yes", source_gd = "yes", source_yts = "yes", autoupdate = "yes", updfail = "0", ui = "auto", skin = "obiwan",
 }
 local CONF_KEYS = { "site", "lang", "lang2", "lang3", "to", "apikey", "username", "password", "behavior", "langext", "removetags", "source_os", "source_gd", "source_yts", "autoupdate", "updfail", "ui", "skin" }
 SH.CONF_KEYS = CONF_KEYS
@@ -1107,7 +1107,8 @@ local TR = {
     ["SubtitleHub update"] = "Actualización de SubtitleHub", ["New version: SubtitleHub V"] = "Versión nueva: SubtitleHub V", ["You have: V"] = "Tienes: V",
     ["obywans — in honour of the master, Obi-Wan Kenobi. Hello there!"] = "obywans — en honor al maestro Obi-Wan Kenobi. Hello there!",
     ["May the Force be with you."] = "Que la Fuerza te acompañe.", ["I have a bad feeling about this. "] = "Tengo un mal presentimiento sobre esto. ", ["These aren't the droids you're looking for."] = "Estos no son los droides que buscáis.", ["A new hope!"] = "¡Una nueva esperanza!", [" The Force is strong with this one."] = " La Fuerza es fuerte en este.",
-    ["Skin"] = "Skin", ["Classic"] = "Clásico", ["Star Wars"] = "Star Wars",
+    ["Skin"] = "Skin", ["Classic"] = "Clásico", ["Star Wars"] = "Star Wars", ["Obi-Wan Kenobi (dedication)"] = "Obi-Wan Kenobi (dedicatoria)",
+    ["The Force will be with you. Always."] = "La Fuerza estará contigo. Siempre.", ["Dedicated to the master, Obi-Wan Kenobi. Hello there!"] = "Dedicado al maestro Obi-Wan Kenobi. Hello there!",
     ["Update now"] = "Actualizar ahora", ["Update and restart VLC"] = "Actualizar y reiniciar VLC", ["Restarting VLC..."] = "Reiniciando VLC...", ["Could not restart VLC. Close and reopen it."] = "No se pudo reiniciar VLC. Ciérralo y ábrelo de nuevo.", ["Later"] = "Más tarde", ["Installing..."] = "Instalando...", ["Updated to V"] = "Actualizado a V",
     ["Close and reopen SubtitleHub."] = "Cierra y vuelve a abrir SubtitleHub.", ["Update failed."] = "Falló la actualización.", ["A backup (.bak) is kept."] = "Se guarda una copia de seguridad (.bak).",
     ["No video is playing."] = "No hay ningún vídeo en reproducción.", ["This is not a local file. Hash search is off."] = "No es un archivo local. La búsqueda por hash no está disponible.",
@@ -1141,7 +1142,8 @@ local TR = {
     ["SubtitleHub update"] = "Actualizare SubtitleHub", ["New version: SubtitleHub V"] = "Versiune nouă: SubtitleHub V", ["You have: V"] = "Ai: V",
     ["obywans — in honour of the master, Obi-Wan Kenobi. Hello there!"] = "obywans — în cinstea maestrului Obi-Wan Kenobi. Hello there!",
     ["May the Force be with you."] = "Fie ca Forța să fie cu tine.", ["I have a bad feeling about this. "] = "Am o presimțire proastă în legătură cu asta. ", ["These aren't the droids you're looking for."] = "Acestea nu sunt droizii pe care îi căutați.", ["A new hope!"] = "O nouă speranță!", [" The Force is strong with this one."] = " Forța este puternică în acesta.",
-    ["Skin"] = "Skin", ["Classic"] = "Clasic", ["Star Wars"] = "Star Wars",
+    ["Skin"] = "Skin", ["Classic"] = "Clasic", ["Star Wars"] = "Star Wars", ["Obi-Wan Kenobi (dedication)"] = "Obi-Wan Kenobi (dedicație)",
+    ["The Force will be with you. Always."] = "Forța va fi cu tine. Mereu.", ["Dedicated to the master, Obi-Wan Kenobi. Hello there!"] = "Dedicat maestrului Obi-Wan Kenobi. Hello there!",
     ["Update now"] = "Actualizează acum", ["Update and restart VLC"] = "Actualizează și repornește VLC", ["Restarting VLC..."] = "Se repornește VLC...", ["Could not restart VLC. Close and reopen it."] = "VLC nu a putut fi repornit. Închide-l și deschide-l din nou.", ["Later"] = "Mai târziu", ["Installing..."] = "Se instalează...", ["Updated to V"] = "Actualizat la V",
     ["Close and reopen SubtitleHub."] = "Închide și redeschide SubtitleHub.", ["Update failed."] = "Actualizarea a eșuat.", ["A backup (.bak) is kept."] = "Se păstrează o copie de siguranță (.bak).",
     ["No video is playing."] = "Niciun videoclip nu rulează.", ["This is not a local file. Hash search is off."] = "Nu este un fișier local. Căutarea după hash nu este disponibilă.",
@@ -1162,7 +1164,7 @@ local TR = {
 SH.TR = TR
 
 local ui_lang = "en"
-local skin_sw = true -- skin "starwars" (film lines) or "classic" (plain)
+local skin = "obiwan" -- "obiwan" (lines of Obi-Wan Kenobi), "starwars" (film lines) or "classic" (plain)
 
 -- "es_ES.UTF-8" -> "es", "ro_RO" -> "ro", anything else -> "en".
 function SH.ui_from_locale(getenv)
@@ -1177,7 +1179,7 @@ function SH.set_ui(c)
   local u = c and c.ui or "auto"
   if u ~= "es" and u ~= "ro" and u ~= "en" then u = SH.ui_from_locale(os.getenv) end
   ui_lang = u
-  skin_sw = not (c and c.skin == "classic")
+  skin = (c and c.skin == "classic" and "classic") or (c and c.skin == "starwars" and "starwars") or "obiwan"
   return u
 end
 
@@ -1188,9 +1190,22 @@ local function T(s)
 end
 SH.T = T
 
--- Film lines of the Star Wars skin. In the classic skin they are empty.
-local function Q(s) return skin_sw and T(s) or "" end                 -- the line, or nothing
-local function QS(s) return skin_sw and (" " .. T(s)) or "" end        -- the line after a space, or nothing
+-- Film lines of the skins. The Star Wars text is the key. The Obi-Wan skin says the same thing with lines of Obi-Wan
+-- Kenobi. In the classic skin the lines are empty.
+local OBI = {
+  ["May the Force be with you."] = "The Force will be with you. Always.",
+  ["A new hope!"] = "Hello there!",
+  [" The Force is strong with this one."] = " The Force will be with you. Always.",
+}
+local function Q(s)
+  if skin == "classic" then return "" end
+  if skin == "obiwan" and OBI[s] then return T(OBI[s]) end
+  return T(s)
+end
+local function QS(s)
+  local q = Q(s)
+  return q ~= "" and (" " .. q) or ""
+end
 SH.Q, SH.QS = Q, QS
 
 -- VLC extension interface ------------------------------------------------------------------
@@ -1317,7 +1332,7 @@ local function do_search(by_hash)
   if not list then show_results({}); status(Q("I have a bad feeling about this. ") .. T("Search failed: ") .. tostring(notes)); return end
   show_results(list)
   local extra = (type(notes) == "table" and #notes > 0) and (" " .. table.concat(notes, " ")) or ""
-  status(#list == 0 and ((skin_sw and T("These aren't the droids you're looking for.") or T("No results.")) .. extra) or (#list .. T(" result(s). Pick one and click Download.") .. extra))
+  status(#list == 0 and ((skin ~= "classic" and T("These aren't the droids you're looking for.") or T("No results.")) .. extra) or (#list .. T(" result(s). Pick one and click Download.") .. extra))
 end
 
 local function on_download()
@@ -1405,7 +1420,7 @@ end
 
 local BEHAVIORS = { { "save_load", "Save and load" }, { "load_only", "Load only" }, { "save_only", "Save only" } }
 local YESNO = { { "yes", "Yes" }, { "no", "No" } }
-local SKIN_CHOICES = { { "starwars", "Star Wars" }, { "classic", "Classic" } }
+local SKIN_CHOICES = { { "obiwan", "Obi-Wan Kenobi (dedication)" }, { "starwars", "Star Wars" }, { "classic", "Classic" } }
 local UI_CHOICES = { { "auto", "Auto" }, { "en", "English" }, { "es", "Español" }, { "ro", "Română" } }
 
 local function fill_choice(widget, choices, current)
@@ -1524,7 +1539,7 @@ function show_main(message)
   w.site = dlg:add_text_input(conf.site, 4, 12, 1, 1)
   w.status = dlg:add_label("", 1, 13, 4, 1)
   dlg:add_label("SubtitleHub V" .. VERSION .. T(" - free and open, no sign-up, no ads"), 1, 14, 4, 1)
-  dlg:add_label(T("obywans — in honour of the master, Obi-Wan Kenobi. Hello there!"), 1, 15, 4, 1)
+  dlg:add_label(skin == "obiwan" and T("Dedicated to the master, Obi-Wan Kenobi. Hello there!") or T("obywans — in honour of the master, Obi-Wan Kenobi. Hello there!"), 1, 15, 4, 1)
   status(message or (v and (select(2, SH.split_path(v.path or v.name or "")) or "") or T("No video is playing.")))
 end
 
@@ -1545,7 +1560,7 @@ local function show_update(info)
       w.hint:set_text(tostring(err):sub(1, 90))
       return
     end
-    w.status:set_text(T("Updated to V") .. info.version .. "." .. (skin_sw and T(" The Force is strong with this one.") or ""))
+    w.status:set_text(T("Updated to V") .. info.version .. "." .. QS(" The Force is strong with this one."))
     if not restart then w.hint:set_text(T("Close and reopen SubtitleHub.")); return end
     w.hint:set_text(T("Restarting VLC..."))
     if dlg.update then dlg:update() end

@@ -78,16 +78,17 @@ Weekly routine: [docs/WEEKLY.md](docs/WEEKLY.md).
 
 ## Skins
 
-The web app and the VLC extension have a **skin** setting (Settings):
+The web app and the VLC extension have a **skin** setting (Settings). Three skins:
 
-- **Star Wars** (default): a space look drawn only with CSS (stars, a lightsaber line, gold titles; "Light side" is desert sand), and short lines from the films instead of plain messages: "May the Force be with you." for success, "I have a bad feeling about this." for errors, "These aren't the droids you're looking for." for no results, "A new hope!" for an update. English, Spanish and Romanian.
+- **Obi-Wan Kenobi** (default): the dedication skin, for the master. Web: night on Tatooine (two suns on the horizon, dunes), serif titles in robe colors, a blue saber with a hilt, a dedication line in the header, and a "Light side" theme in Jedi cream and brown. Messages use lines of Obi-Wan Kenobi: "The Force will be with you. Always." (success), "I have a bad feeling about this." (errors), "These aren't the droids you're looking for." (no result), "Hello there!" (update, no files), "Use the Force" (working), "Your eyes can deceive you. Don't trust them." (partial errors).
+- **Star Wars**: a space look (stars, a saber line, gold titles) with film lines such as "May the Force be with you." and "A new hope!".
 - **Classic**: plain look and plain words.
 
-The design is original: it uses no image, logo or font from any film, and it does not copy the look of other subtitle tools. The film lines are short quotes used as a tribute.
+The three are available in English, Spanish and Romanian. The designs are original: they use no image, logo or font from any film and do not copy the look of other subtitle tools. The film lines are short quotes used as a tribute.
 
 ## Dedication
 
-The account that publishes this project is called `obywans`: a tribute to the master, Obi-Wan Kenobi. *Hello there!*
+This project is dedicated to the master, **Obi-Wan Kenobi**. The account that publishes it is called `obywans` in his honour. *Hello there!*
 
 SubtitleHub is a fan tribute and has no link with Lucasfilm or Disney. Star Wars and the names of its characters belong to their owners. The project uses no Star Wars image or logo.
 

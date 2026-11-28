@@ -101,3 +101,40 @@ footer br+*,footer{line-height:1.7}
 :root[data-skin="classic"] .field label,:root[data-skin="classic"] .cues th{text-transform:none;letter-spacing:0}
 :root[data-skin="classic"] .drop{border-color:var(--line)}
 :root[data-skin="classic"] .card,:root[data-skin="classic"] .file{border-left-width:1px}
+
+/* Skin "obiwan": dedicated to the master, Obi-Wan Kenobi. Night on Tatooine (two suns, dunes) and Jedi robes
+   (cream, brown), with a blue saber. Original CSS, no image or font from any film. */
+:root[data-skin="obiwan"]{--bg:#070a16;--fg:#efe6d2;--mut:#aaa088;--card:rgba(26,19,14,.84);--line:#4d3b2a;--acc:#4aa8ff;--acc-fg:#041322;--gold:#e8cf9b;--bad:#ff7d68;--ok:#6ee7a0;--focus:#ffd98a;--field:rgba(14,10,8,.92);--glow:0 0 10px rgba(74,168,255,.6);color-scheme:dark}
+@media (prefers-color-scheme:light){:root[data-skin="obiwan"]:not([data-theme="dark"]){--bg:#efe3cc;--fg:#2d2112;--mut:#6b5a3a;--card:rgba(248,239,217,.94);--line:#c9b289;--acc:#1f64b8;--acc-fg:#fff;--gold:#6b4a1a;--bad:#a8231a;--ok:#176b3a;--focus:#b8620a;--field:#fffaf0;--glow:0 0 0 rgba(0,0,0,0);color-scheme:light}}
+:root[data-skin="obiwan"][data-theme="light"]{--bg:#efe3cc;--fg:#2d2112;--mut:#6b5a3a;--card:rgba(248,239,217,.94);--line:#c9b289;--acc:#1f64b8;--acc-fg:#fff;--gold:#6b4a1a;--bad:#a8231a;--ok:#176b3a;--focus:#b8620a;--field:#fffaf0;--glow:0 0 0 rgba(0,0,0,0);color-scheme:light}
+/* Night sky, two suns low on the horizon and dunes. */
+:root[data-skin="obiwan"] body::before{background:
+  radial-gradient(1px 1px at 12% 14%,#fff,transparent),radial-gradient(1.4px 1.4px at 66% 9%,#d8ecff,transparent),radial-gradient(1px 1px at 38% 40%,#fff,transparent),
+  radial-gradient(1.2px 1.2px at 88% 30%,#ffe9b0,transparent),radial-gradient(1px 1px at 52% 22%,#fff,transparent),radial-gradient(1px 1px at 96% 12%,#fff,transparent);background-size:340px 340px}
+:root[data-skin="obiwan"] body{background:linear-gradient(#070a16 0,#0b1226 55%,#2a1a12 100%) fixed}
+:root[data-skin="obiwan"] body::after{background:
+  radial-gradient(circle at 84% 86%,rgba(255,196,120,.95) 0 2.2%,rgba(255,150,70,.45) 3.4%,transparent 9%),
+  radial-gradient(circle at 74% 90%,rgba(255,225,170,.9) 0 1.4%,rgba(255,170,90,.35) 2.4%,transparent 7%),
+  radial-gradient(ellipse 70% 28% at 50% 100%,rgba(120,60,28,.55),transparent 70%),
+  radial-gradient(ellipse 55% 16% at 12% 100%,#120b07 0 62%,transparent 63%),radial-gradient(ellipse 60% 14% at 62% 100%,#0e0805 0 62%,transparent 63%)}
+:root[data-skin="obiwan"][data-theme="light"] body::before,:root[data-skin="obiwan"][data-theme="light"] body::after{display:none}
+:root[data-skin="obiwan"][data-theme="light"] body{background:radial-gradient(circle at 80% 14%,#ffe2a1 0,#ffe2a100 20%),radial-gradient(circle at 72% 19%,#ffc58a 0,#ffc58a00 13%),linear-gradient(#f3e7cd,#e2cfa3)}
+@media (prefers-color-scheme:light){:root[data-skin="obiwan"]:not([data-theme="dark"]) body::before,:root[data-skin="obiwan"]:not([data-theme="dark"]) body::after{display:none}
+  :root[data-skin="obiwan"]:not([data-theme="dark"]) body{background:radial-gradient(circle at 80% 14%,#ffe2a1 0,#ffe2a100 20%),radial-gradient(circle at 72% 19%,#ffc58a 0,#ffc58a00 13%),linear-gradient(#f3e7cd,#e2cfa3)}}
+/* Titles in a serif, like a master's writing. */
+:root[data-skin="obiwan"] h1{font:700 clamp(1.7rem,4.6vw,2.6rem)/1.15 Georgia,"Times New Roman",serif;font-variant:small-caps;letter-spacing:.22em;text-transform:none;color:var(--gold);text-shadow:0 0 16px rgba(74,168,255,.35)}
+:root[data-skin="obiwan"][data-theme="light"] h1{text-shadow:none}
+:root[data-skin="obiwan"] h2,:root[data-skin="obiwan"] summary,:root[data-skin="obiwan"] .drop strong{font-family:Georgia,"Times New Roman",serif;letter-spacing:.04em}
+:root[data-skin="obiwan"] .intro{color:var(--gold);font-family:Georgia,"Times New Roman",serif;font-style:italic;letter-spacing:.06em}
+:root[data-skin="obiwan"] .tab{font-family:Georgia,"Times New Roman",serif;text-transform:none;letter-spacing:.08em;font-size:1rem}
+/* A blue saber with a hilt under the header. */
+:root[data-skin="obiwan"] header::after{height:9px;width:min(560px,84%);border-radius:5px 3px 3px 5px;margin:.9rem auto 1.1rem;box-shadow:0 0 6px var(--acc),0 0 18px var(--acc);
+  background:
+    linear-gradient(90deg,#3f4450 0 3px,transparent 3px) 12px 0/4px 100% no-repeat,
+    linear-gradient(90deg,#3f4450 0 3px,transparent 3px) 27px 0/4px 100% no-repeat,
+    linear-gradient(#b0b8c6,#6c7280) 0 0/48px 100% no-repeat,
+    linear-gradient(90deg,#fff,#cfeaff 25%,var(--acc) 70%,#1f64b8) 48px 0/calc(100% - 48px) 100% no-repeat}
+:root[data-skin="obiwan"][data-theme="light"] header::after{box-shadow:0 0 3px var(--acc)}
+:root[data-skin="obiwan"] .card,:root[data-skin="obiwan"] .file{border-left-color:var(--acc)}
+:root[data-skin="obiwan"] .drop{border-color:var(--acc);background:var(--card)}
+:root[data-skin="obiwan"] footer{color:var(--mut)}

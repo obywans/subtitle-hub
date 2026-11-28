@@ -17,7 +17,7 @@ export function settingsView(): HTMLElement {
   const theme = h("select", { id: "theme", onchange: () => { s.theme = theme.value as typeof s.theme; applyTheme(); save(); } },
     ...(["auto", "light", "dark"] as const).map((v) => h("option", { value: v, selected: s.theme === v }, v === "auto" ? t("themeAuto") : v === "light" ? t("themeLight") : t("themeDark"))));
   const skin = h("select", { id: "skin", onchange: () => { s.skin = skin.value as typeof s.skin; setSkin(s.skin); save(); notify(); } },
-    h("option", { value: "starwars", selected: s.skin === "starwars" }, t("skinStarWars")), h("option", { value: "classic", selected: s.skin === "classic" }, t("skinClassic")));
+    h("option", { value: "obiwan", selected: s.skin === "obiwan" }, t("skinObiWan")), h("option", { value: "starwars", selected: s.skin === "starwars" }, t("skinStarWars")), h("option", { value: "classic", selected: s.skin === "classic" }, t("skinClassic")));
   const mm = h("input", { type: "checkbox", id: "mm", checked: s.myMemoryOk, onchange: () => { s.myMemoryOk = mm.checked; save(); } });
   const email = h("input", { id: "email", type: "email", value: s.email, autocomplete: "off", onchange: () => { s.email = email.value.trim(); save(); } });
   const pref = h("input", { id: "pref", type: "text", value: s.prefLangs, onchange: () => { s.prefLangs = pref.value.replace(/\s/g, ""); save(); ok(t("settingsSaved")); } });
