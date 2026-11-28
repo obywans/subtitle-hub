@@ -19,7 +19,7 @@
 - [ ] Better handling of inner ASS tags during translation.
 - [ ] Preview of ASS styles (the preview uses WebVTT).
 - [ ] Mirror of Mozilla models if more language pairs are wanted.
-- [ ] Check the name "Subtitle Hub" for trademark conflicts before a public release.
+- [ ] Check the name "SubtitleHub" for trademark conflicts before a public release.
 - [ ] VLC 4 support after its Lua extension API is stable.
 
 ## Known problems

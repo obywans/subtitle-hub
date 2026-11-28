@@ -1,4 +1,4 @@
-# Installs the Subtitle Hub extension for VLC 3 on Windows.
+# Installs the SubtitleHub extension for VLC 3 on Windows.
 # Run in PowerShell:
 #   irm https://raw.githubusercontent.com/obywans/subtitle-hub/main/scripts/install.ps1 | iex
 $ErrorActionPreference = "Stop"
@@ -18,5 +18,5 @@ foreach ($dir in $targets) {
 }
 Remove-Item $tmp -Force
 if (Get-Command curl.exe -ErrorAction SilentlyContinue) { Write-Host "curl.exe: found" } else { Write-Host "curl.exe: NOT FOUND. The extension needs it." }
-Write-Host "Close VLC completely, open it again, then use the menu View > Subtitle Hub."
-Write-Host "The window shows 'Subtitle Hub v$version' at the bottom."
+Write-Host "Close VLC completely, open it again, then use the menu View > SubtitleHub."
+Write-Host "The window shows 'SubtitleHub V$version' at the bottom."

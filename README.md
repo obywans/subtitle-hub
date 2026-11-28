@@ -1,4 +1,4 @@
-# Subtitle Hub
+# SubtitleHub
 
 > **Free and open. Nobody has to sign up anywhere, and nobody has to pay for a free service. No ads. We do not seek credit or a name: every source keeps its own credit.**
 
@@ -47,7 +47,7 @@ macOS and Linux (Terminal):
 curl -fsSL https://raw.githubusercontent.com/obywans/subtitle-hub/main/scripts/install.sh | sh
 ```
 
-Then quit VLC and open it again. On macOS: menu VLC, Extensions. On Windows: View, Subtitle Hub. Details: [docs/vlc.md](docs/vlc.md). Web app: https://obywans.github.io/subtitle-hub/
+Then quit VLC and open it again. On macOS: menu VLC, Extensions. On Windows: View, SubtitleHub. Details: [docs/vlc.md](docs/vlc.md). Web app: https://obywans.github.io/subtitle-hub/
 
 ## Publish the site
 

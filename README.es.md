@@ -1,4 +1,4 @@
-# Subtitle Hub
+# SubtitleHub
 
 > **Libre y gratuito. Nadie tiene que registrarse en ningún sitio ni pagar por un servicio gratuito. Sin publicidad. No buscamos mérito ni nombre: cada fuente conserva el suyo.**
 

@@ -27,9 +27,9 @@ Each script copies one file, prints the folder and the version, and checks for `
 Where to find it in VLC:
 
 - **macOS:** menu bar, **VLC, then Extensions** (in Spanish: VLC, Extensiones).
-- **Windows and Linux:** menu **View, then Subtitle Hub**.
+- **Windows and Linux:** menu **View, then SubtitleHub**.
 
-The window shows "Subtitle Hub v..." at the bottom. Check that the version matches the release.
+The window shows "SubtitleHub v..." at the bottom. Check that the version matches the release.
 
 **Manual install:** copy `extensions/vlc/subtitle-hub.lua` to the folder below and restart VLC.
 
@@ -53,7 +53,7 @@ More buttons:
 
 - **Load subtitle:** loads `<video>.<language>.srt` from the video folder, then from Downloads. Type a full path in "Subtitle file or folder" to load another file or search another folder.
 - **Open video folder:** shows the video in your file manager.
-- **Translate in Subtitle Hub:** opens the web app with the video data. The app translates on your device (English to Spanish, for example) and saves the result next to the video. Then click **Load subtitle**.
+- **Translate in SubtitleHub:** opens the web app with the video data. The app translates on your device (English to Spanish, for example) and saves the result next to the video. Then click **Load subtitle**.
 
 ## How it works
 

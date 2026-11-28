@@ -20,7 +20,7 @@ function render() {
     h("nav", { role: "tablist", "aria-label": t("appName") }, ...TABS.map(([id, key]) =>
       h("button", { role: "tab", id: "tab-" + id, "aria-selected": String(state.tab === id), class: state.tab === id ? "tab on" : "tab", onclick: () => { state.tab = id; notify(); } }, t(key)))),
     h("main", { role: "tabpanel", "aria-labelledby": "tab-" + state.tab }, view),
-    h("footer", {}, t("footer") + " · v" + __APP_VERSION__));
+    h("footer", {}, t("footer") + " · SubtitleHub V" + __APP_VERSION__));
   if (keep) document.getElementById(keep)?.focus();
 }
 

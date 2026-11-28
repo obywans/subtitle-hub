@@ -1,7 +1,7 @@
 export type Lang = "en" | "es";
 
 const en = {
-  appName: "Subtitle Hub",
+  appName: "SubtitleHub",
   tagline: "Translate, edit and convert subtitles. Your files stay on your device.",
   tabFiles: "Files", tabEditor: "Editor", tabSources: "Find subtitles", tabSettings: "Settings",
   dropTitle: "Drop subtitle files here",
@@ -52,7 +52,7 @@ const en = {
 export type Key = keyof typeof en;
 
 const es: Record<Key, string> = {
-  appName: "Subtitle Hub",
+  appName: "SubtitleHub",
   tagline: "Traduce, edita y convierte subtítulos. Tus archivos se quedan en tu dispositivo.",
   tabFiles: "Archivos", tabEditor: "Editor", tabSources: "Buscar subtítulos", tabSettings: "Ajustes",
   dropTitle: "Suelta aquí los archivos de subtítulos",

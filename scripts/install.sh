@@ -1,5 +1,5 @@
 #!/bin/sh
-# Installs the Subtitle Hub extension for VLC 3 on macOS and Linux.
+# Installs the SubtitleHub extension for VLC 3 on macOS and Linux.
 # Run in Terminal:
 #   curl -fsSL https://raw.githubusercontent.com/obywans/subtitle-hub/main/scripts/install.sh | sh
 set -e
@@ -9,7 +9,7 @@ if [ "$(uname -s)" = "Darwin" ]; then
   MENU="VLC > Extensions (menu bar, next to the VLC name)"
 else
   DIR="$HOME/.local/share/vlc/lua/extensions"
-  MENU="View > Subtitle Hub"
+  MENU="View > SubtitleHub"
 fi
 mkdir -p "$DIR"
 curl -fsSL "$URL" -o "$DIR/subtitle-hub.lua"
@@ -17,4 +17,4 @@ VERSION=$(grep -m1 'local VERSION' "$DIR/subtitle-hub.lua" | sed 's/.*"\(.*\)".*
 echo "Installed version $VERSION in: $DIR"
 command -v curl >/dev/null || echo "curl: NOT FOUND. The extension needs it."
 echo "Quit VLC completely (Cmd+Q), open it again, then use the menu: $MENU"
-echo "The window shows 'Subtitle Hub v$VERSION' at the bottom."
+echo "The window shows 'SubtitleHub V$VERSION' at the bottom."

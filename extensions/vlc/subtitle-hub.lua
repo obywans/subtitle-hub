@@ -1,17 +1,17 @@
 --[[
-Subtitle Hub for VLC 3.x  (search, download and load subtitles from OpenSubtitles.com)
+SubtitleHub for VLC 3.x  (search, download and load subtitles from OpenSubtitles.com)
 
 Works like VLSub for OpenSubtitles.com, with several sources in one list: OpenSubtitles.com and Gestdown
 (Addic7ed, TV series, no account) and YTS-Subs (movies, no account). Search by video hash (with fallback to the name) or by name (GuessIt),
 up to three preferred languages, quality marks, optional login, download behaviors. Network calls use "curl" (Windows 10/11, macOS and most Linux have it),
 because VLC 3 Lua cannot send HTTPS requests with headers.
-Translation: the button "Translate in Subtitle Hub" opens the web app (local translation).
+Translation: the button "Translate in SubtitleHub" opens the web app (local translation).
 
 License: MPL-2.0. Lua 5.1 to 5.5. VLC 4 is not tested.
 Install: see docs/vlc.md. Rule for this file: the top level only defines things. It reads no global.
 --]]
 
-local VERSION = "0.5.1"
+local VERSION = "0.5.2"
 -- Public key of the project owner (anonymous use is allowed on it, daily quota shared by all users).
 -- You can replace it in subtitle-hub.conf with a line: apikey=YOUR_KEY
 local DEFAULT_KEY = "TdJ4T4soAhlw9QhT8vjYP3z9J2l0RLIO"
@@ -809,11 +809,11 @@ local show_main
 
 function descriptor()
   return {
-    title = "Subtitle Hub",
+    title = "SubtitleHub",
     version = VERSION,
-    author = "Subtitle Hub contributors",
+    author = "SubtitleHub contributors",
     url = "https://github.com/obywans/subtitle-hub",
-    shortdesc = "Subtitle Hub",
+    shortdesc = "SubtitleHub",
     description = "Free and open. No sign-up, no ads. Search, download, load and translate subtitles from several free sources.",
     capabilities = {},
   }
@@ -967,7 +967,7 @@ local function on_open_web()
   if v.path then local h, s = SH.moviehash(v.path); if h then hash, size = h, s end end
   local url = SH.build_url(c.site, { name = v.name, hash = hash, size = size, lang = c.lang, to = c.to, dir = v.path and SH.parent_name(v.path) or "" })
   os.execute(SH.open_command(url, SH.os_name()))
-  status("Opened Subtitle Hub in your browser.")
+  status("Opened SubtitleHub in your browser.")
 end
 
 local function on_folder()
@@ -1020,7 +1020,7 @@ end
 local function show_config()
   if dlg then dlg:delete() end
   w = {}
-  dlg = vlc.dialog("Subtitle Hub - Settings")
+  dlg = vlc.dialog("SubtitleHub - Settings")
   dlg:add_label("API key (optional)", 1, 1, 1, 1)
   w.apikey = dlg:add_text_input(conf.apikey, 2, 1, 2, 1)
   dlg:add_label("OpenSubtitles.com user", 1, 2, 1, 1)
@@ -1064,7 +1064,7 @@ local function show_config()
     show_main("Settings saved.")
   end, 2, 10, 1, 1)
   dlg:add_button("Back", function() show_main() end, 3, 10, 1, 1)
-  dlg:add_label("Login is optional (more quota). v" .. VERSION, 1, 11, 3, 1)
+  dlg:add_label("Login is optional (more quota). SubtitleHub V" .. VERSION, 1, 11, 3, 1)
 end
 
 -- Main window ---------------------------------------------------------------------------------
@@ -1072,7 +1072,7 @@ end
 function show_main(message)
   if dlg then dlg:delete() end
   w = {}
-  dlg = vlc.dialog("Subtitle Hub")
+  dlg = vlc.dialog("SubtitleHub")
   local v = current_video()
   local title, season, episode = "", nil, nil
   if v and v.name and v.name ~= "" then title, season, episode = SH.guess(v.name) end
@@ -1104,14 +1104,14 @@ function show_main(message)
   w.path = dlg:add_text_input("", 2, 9, 3, 1)
   dlg:add_button("Load subtitle", on_load, 1, 10, 2, 1)
   dlg:add_button("Open video folder", on_folder, 3, 10, 2, 1)
-  dlg:add_button("Translate in Subtitle Hub", on_open_web, 1, 11, 2, 1)
+  dlg:add_button("Translate in SubtitleHub", on_open_web, 1, 11, 2, 1)
   dlg:add_button("Settings", show_config, 3, 11, 2, 1)
   dlg:add_label("Translate to", 1, 12, 1, 1)
   w.to = dlg:add_text_input(conf.to, 2, 12, 1, 1)
   dlg:add_label("Site", 3, 12, 1, 1)
   w.site = dlg:add_text_input(conf.site, 4, 12, 1, 1)
   w.status = dlg:add_label("", 1, 13, 4, 1)
-  dlg:add_label("Subtitle Hub v" .. VERSION .. " - free and open, no sign-up, no ads", 1, 14, 4, 1)
+  dlg:add_label("SubtitleHub V" .. VERSION .. " - free and open, no sign-up, no ads", 1, 14, 4, 1)
   status(message or (v and (select(2, SH.split_path(v.path or v.name or "")) or "") or "No video is playing."))
 end
 
