@@ -77,9 +77,9 @@ eq(SH.search_url({ query = "The Matrix", languages = "en", season = 1, episode =
    "https://api.opensubtitles.com/api/v1/subtitles?episode_number=2&languages=en&query=the+matrix&season_number=1", "search_url sorted")
 eq(SH.search_url({ hash = "ABCDEF0123456789", languages = "pt-br" }), "https://api.opensubtitles.com/api/v1/subtitles?languages=pt-br&moviehash=abcdef0123456789", "search_url hash")
 local cmd = SH.curl_cmd("darwin", { url = "https://x/y?a=b&c=d", key = "K", out_file = "/t/it's.srt", follow = true })
-eq(cmd, "curl -s -S --max-time 30 -A 'SubtitleHub v0.9.2' -H 'Api-Key: K' -H 'Accept: application/json' --create-dirs -o '/t/it'\\''s.srt' -L 'https://x/y?a=b&c=d' 2>&1", "curl mac")
+eq(cmd, "curl -s -S --max-time 30 -A 'SubtitleHub v0.9.3' -H 'Api-Key: K' -H 'Accept: application/json' --create-dirs -o '/t/it'\\''s.srt' -L 'https://x/y?a=b&c=d' 2>&1", "curl mac")
 cmd = SH.curl_cmd("windows", { url = "https://x/y?a=b&c=d", key = "K", body_file = "C:\\u\\b.json" })
-eq(cmd, 'curl.exe -s -S --max-time 30 -A "SubtitleHub v0.9.2" -H "Api-Key: K" -H "Accept: application/json" -H "Content-Type: application/json" --data-binary "@C:\\u\\b.json" "https://x/y?a=b&c=d" 2>&1', "curl windows")
+eq(cmd, 'curl.exe -s -S --max-time 30 -A "SubtitleHub v0.9.3" -H "Api-Key: K" -H "Accept: application/json" -H "Content-Type: application/json" --data-binary "@C:\\u\\b.json" "https://x/y?a=b&c=d" 2>&1', "curl windows")
 
 -- search with a fake runner
 local fake = '{"total_count":3,"data":[{"id":"1","attributes":{"language":"es","release":"Rel A","download_count":10,"files":[{"file_id":11,"file_name":"a"}]}},'
@@ -289,7 +289,7 @@ end)
 eq(m2, nil, "download json instead of file"); eq(io.open(target, "rb"), nil, "bad file removed")
 
 -- self update: versions, check, install with checks
-eq(SH.version_newer("0.10.0", "0.9.2"), true, "0.10.0 newer than 0.9.2"); eq(SH.version_newer("0.9.2", "0.9.2"), false, "same version"); eq(SH.version_newer("0.5.9", "0.9.2"), false, "older")
+eq(SH.version_newer("0.10.0", "0.9.3"), true, "0.10.0 newer than 0.9.3"); eq(SH.version_newer("0.9.3", "0.9.3"), false, "same version"); eq(SH.version_newer("0.5.9", "0.9.3"), false, "older")
 eq(SH.version_newer("1.0.0", "0.99.99"), true, "major")
 local up = SH.check_update(function(c) eq(c:find("api.github.com/repos/obywans/subtitle-hub/releases/latest", 1, true) ~= nil, true, "release url"); return '{"tag_name":"v9.9.9","html_url":"https://github.com/obywans/subtitle-hub/releases/tag/v9.9.9"}' end)
 eq(up.version, "9.9.9", "update found"); eq(up.tag, "v9.9.9", "tag")
@@ -355,7 +355,8 @@ local real_run = SH.run
 SH.run = function() return "" end -- no network at start (update check)
 activate()
 local function find_label(prefix) for _, wd in ipairs(widgets) do if wd.kind == "label" and wd.text:sub(1, #prefix) == prefix then return wd end end end
-eq(find_label("SubtitleHub V").text, "SubtitleHub V0.9.2 - free and open, no sign-up, no ads", "version shown")
+eq(find_label("obywans").text:find("Obi-Wan Kenobi", 1, true) ~= nil, true, "the tribute line is in the window")
+eq(find_label("SubtitleHub V").text, "SubtitleHub V0.9.3 - free and open, no sign-up, no ads", "version shown")
 local title_input, list_widget
 for _, wd in ipairs(widgets) do
   if wd.kind == "input" and wd.text == "sh-video" then title_input = wd end

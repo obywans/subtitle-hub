@@ -17,6 +17,12 @@ Herramientas gratuitas para subtítulos. Traduce, edita y convierte archivos de 
 - MyMemory es opcional, tiene cuota diaria y envía tu texto fuera. Está apagado hasta que aceptes.
 - La búsqueda en OpenSubtitles necesita tu propia clave gratuita. El servicio fija cuotas y condiciones.
 
+## Dedicatoria
+
+La cuenta que publica este proyecto se llama `obywans`, en honor al maestro Obi-Wan Kenobi. *Hello there!*
+
+SubtitleHub es un homenaje de aficionado y no tiene relación con Lucasfilm ni con Disney. Star Wars y los nombres de sus personajes pertenecen a sus dueños. El proyecto no usa ninguna imagen ni logotipo de Star Wars.
+
 ## Desarrollo
 
 ```bash

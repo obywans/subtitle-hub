@@ -76,6 +76,12 @@ Credits: every source keeps its own name and credit (OpenSubtitles.com, Gestdown
 
 Weekly routine: [docs/WEEKLY.md](docs/WEEKLY.md).
 
+## Dedication
+
+The account that publishes this project is called `obywans`: a tribute to the master, Obi-Wan Kenobi. *Hello there!*
+
+SubtitleHub is a fan tribute and has no link with Lucasfilm or Disney. Star Wars and the names of its characters belong to their owners. The project uses no Star Wars image or logo.
+
 ## License
 
 MPL-2.0. See [LICENSE](LICENSE). Models downloaded at run time have their own license (see [NOTICE.md](NOTICE.md)).

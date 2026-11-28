@@ -11,7 +11,7 @@ License: MPL-2.0. Lua 5.1 to 5.5. VLC 4 is not tested.
 Install: see docs/vlc.md. Rule for this file: the top level only defines things. It reads no global.
 --]]
 
-local VERSION = "0.9.2"
+local VERSION = "0.9.3"
 -- Public key of the project owner (anonymous use is allowed on it, daily quota shared by all users).
 -- You can replace it in subtitle-hub.conf with a line: apikey=YOUR_KEY
 local DEFAULT_KEY = "TdJ4T4soAhlw9QhT8vjYP3z9J2l0RLIO"
@@ -1105,6 +1105,7 @@ local TR = {
     ["Login is optional (more quota). SubtitleHub V"] = "El inicio de sesión es opcional (más cuota). SubtitleHub V",
     ["Save and load"] = "Guardar y cargar", ["Load only"] = "Solo cargar", ["Save only"] = "Solo guardar", ["Yes"] = "Sí", ["No"] = "No", ["(none)"] = "(ninguno)", ["Auto"] = "Automático",
     ["SubtitleHub update"] = "Actualización de SubtitleHub", ["New version: SubtitleHub V"] = "Versión nueva: SubtitleHub V", ["You have: V"] = "Tienes: V",
+    ["obywans — in honour of the master, Obi-Wan Kenobi. Hello there!"] = "obywans — en honor al maestro Obi-Wan Kenobi. Hello there!",
     ["Update now"] = "Actualizar ahora", ["Update and restart VLC"] = "Actualizar y reiniciar VLC", ["Restarting VLC..."] = "Reiniciando VLC...", ["Could not restart VLC. Close and reopen it."] = "No se pudo reiniciar VLC. Ciérralo y ábrelo de nuevo.", ["Later"] = "Más tarde", ["Installing..."] = "Instalando...", ["Updated to V"] = "Actualizado a V",
     ["Close and reopen SubtitleHub."] = "Cierra y vuelve a abrir SubtitleHub.", ["Update failed."] = "Falló la actualización.", ["A backup (.bak) is kept."] = "Se guarda una copia de seguridad (.bak).",
     ["No video is playing."] = "No hay ningún vídeo en reproducción.", ["This is not a local file. Hash search is off."] = "No es un archivo local. La búsqueda por hash no está disponible.",
@@ -1136,6 +1137,7 @@ local TR = {
     ["Login is optional (more quota). SubtitleHub V"] = "Autentificarea este opțională (cotă mai mare). SubtitleHub V",
     ["Save and load"] = "Salvează și încarcă", ["Load only"] = "Doar încarcă", ["Save only"] = "Doar salvează", ["Yes"] = "Da", ["No"] = "Nu", ["(none)"] = "(niciunul)", ["Auto"] = "Automat",
     ["SubtitleHub update"] = "Actualizare SubtitleHub", ["New version: SubtitleHub V"] = "Versiune nouă: SubtitleHub V", ["You have: V"] = "Ai: V",
+    ["obywans — in honour of the master, Obi-Wan Kenobi. Hello there!"] = "obywans — în cinstea maestrului Obi-Wan Kenobi. Hello there!",
     ["Update now"] = "Actualizează acum", ["Update and restart VLC"] = "Actualizează și repornește VLC", ["Restarting VLC..."] = "Se repornește VLC...", ["Could not restart VLC. Close and reopen it."] = "VLC nu a putut fi repornit. Închide-l și deschide-l din nou.", ["Later"] = "Mai târziu", ["Installing..."] = "Se instalează...", ["Updated to V"] = "Actualizat la V",
     ["Close and reopen SubtitleHub."] = "Închide și redeschide SubtitleHub.", ["Update failed."] = "Actualizarea a eșuat.", ["A backup (.bak) is kept."] = "Se păstrează o copie de siguranță (.bak).",
     ["No video is playing."] = "Niciun videoclip nu rulează.", ["This is not a local file. Hash search is off."] = "Nu este un fișier local. Căutarea după hash nu este disponibilă.",
@@ -1506,6 +1508,7 @@ function show_main(message)
   w.site = dlg:add_text_input(conf.site, 4, 12, 1, 1)
   w.status = dlg:add_label("", 1, 13, 4, 1)
   dlg:add_label("SubtitleHub V" .. VERSION .. T(" - free and open, no sign-up, no ads"), 1, 14, 4, 1)
+  dlg:add_label(T("obywans — in honour of the master, Obi-Wan Kenobi. Hello there!"), 1, 15, 4, 1)
   status(message or (v and (select(2, SH.split_path(v.path or v.name or "")) or "") or T("No video is playing.")))
 end
 

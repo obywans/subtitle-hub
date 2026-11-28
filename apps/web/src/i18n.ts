@@ -53,6 +53,7 @@ const en = {
   engineHelpChrome: "Uses the translator built into Google Chrome (and other browsers made on Chrome that have it). Free, on your device, many languages. It does not exist in every browser.",
   engineHelpMyMemory: "Online service with a daily limit. Your subtitle text is sent to it. Use it only if the other two do not have your language. You must agree in Settings.",
   engineNoLang: "The SubtitleHub translator does not have the language that VLC asked for. Choose “Google Chrome translator” or MyMemory in Engine.",
+  tribute: "obywans — in honour of the master, Obi-Wan Kenobi. Hello there!",
   vlcTitle: "From VLC", vlcStep1: "Click “Find the subtitle next to the video”. Your browser asks to see the video folder: allow it (once). Do not open the file with a double click in Explorer: that only asks for a program.", vlcFind: "Find the subtitle next to the video", vlcNotFound: "No subtitle file found next to the video. Choose it with the box below.", vlcStep2: "SubtitleHub translates it to the language you pick, on your device.", vlcStep3: "Click “Save next to the video”. Then, in VLC, click “Load subtitle”.", vlcNeedFile: "Add the subtitle file first.", vlcFindOnline: "Find subtitles online",
   footer: "Free and open. Nobody has to sign up anywhere, and nobody has to pay for a free service. No ads. We do not seek credit or a name: every source keeps its own credit.",
 };
@@ -108,6 +109,7 @@ const es: Record<Key, string> = {
   engineHelpChrome: "Usa el traductor integrado en Google Chrome (y en otros navegadores basados en Chrome que lo tengan). Gratis, en tu dispositivo, muchos idiomas. No existe en todos los navegadores.",
   engineHelpMyMemory: "Servicio en línea con límite diario. Tu texto de subtítulos se envía a ese servicio. Úsalo solo si los otros dos no tienen tu idioma. Debes aceptarlo en Ajustes.",
   engineNoLang: "El traductor de SubtitleHub no tiene el idioma que pidió VLC. Elige «Traductor de Google Chrome» o MyMemory en Motor.",
+  tribute: "obywans — en honor al maestro Obi-Wan Kenobi. Hello there!",
   vlcTitle: "Desde VLC", vlcStep1: "Pulsa «Buscar el subtítulo junto al vídeo». El navegador pide ver la carpeta del vídeo: permítelo (una vez). No abras el archivo con doble clic en el Explorador: eso solo pregunta por un programa.", vlcFind: "Buscar el subtítulo junto al vídeo", vlcNotFound: "No hay ningún subtítulo junto al vídeo. Elígelo con la caja de abajo.", vlcStep2: "SubtitleHub lo traduce al idioma que elijas, en tu dispositivo.", vlcStep3: "Pulsa «Guardar junto al vídeo». Luego, en VLC, pulsa «Cargar subtítulo».", vlcNeedFile: "Añade primero el archivo de subtítulos.", vlcFindOnline: "Buscar subtítulos en línea",
   footer: "Libre y gratuito. Nadie tiene que registrarse en ningún sitio ni pagar por un servicio gratuito. Sin publicidad. No buscamos mérito ni nombre: cada fuente conserva el suyo.",
 };
@@ -162,6 +164,7 @@ const ro: Record<Key, string> = {
   engineHelpChrome: "Folosește traducătorul integrat în Google Chrome (și în alte browsere bazate pe Chrome care îl au). Gratuit, pe dispozitivul tău, multe limbi. Nu există în toate browserele.",
   engineHelpMyMemory: "Serviciu online cu limită zilnică. Textul subtitrării este trimis către acesta. Folosește-l doar dacă celelalte două nu au limba ta. Trebuie să fii de acord în Setări.",
   engineNoLang: "Traducătorul SubtitleHub nu are limba cerută de VLC. Alege „Traducătorul Google Chrome” sau MyMemory la Motor.",
+  tribute: "obywans — în cinstea maestrului Obi-Wan Kenobi. Hello there!",
   vlcTitle: "Din VLC", vlcStep1: "Apasă „Caută subtitrarea de lângă video”. Browserul cere să vadă folderul videoclipului: permite (o singură dată). Nu deschide fișierul cu dublu clic în Explorer: asta doar întreabă cu ce program să-l deschidă.", vlcFind: "Caută subtitrarea de lângă video", vlcNotFound: "Nu s-a găsit nicio subtitrare lângă video. Alege-o cu caseta de mai jos.", vlcStep2: "SubtitleHub îl traduce în limba aleasă, pe dispozitivul tău.", vlcStep3: "Apasă „Salvează lângă video”. Apoi, în VLC, apasă „Încarcă subtitrarea”.", vlcNeedFile: "Adaugă mai întâi fișierul de subtitrare.", vlcFindOnline: "Caută subtitrări online",
   footer: "Liber și gratuit. Nimeni nu trebuie să se înregistreze nicăieri sau să plătească pentru un serviciu gratuit. Fără reclame. Nu căutăm merit sau nume: fiecare sursă își păstrează propriul merit.",
 };

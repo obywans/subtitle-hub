@@ -2,6 +2,10 @@
 
 Versions follow Semantic Versioning. To release: update the version in `package.json`, move the notes below, then push a tag `vX.Y.Z`. The release workflow packs the VLC extension.
 
+## 0.9.3
+
+- A tribute to the master, Obi-Wan Kenobi, because the account is called `obywans`: a line at the bottom of the VLC extension window and of the web page (English, Spanish and Romanian), a "Dedication" section in the README, and a trademark notice in NOTICE.md. No Star Wars image or logo is used. The project is not affiliated with Lucasfilm or Disney.
+
 ## 0.9.2
 
 - **Web page: the language to translate to is required.** No default and no "Do not translate". The Translate button stays off until a language is chosen. A new button "Only convert the format" converts without translating.
