@@ -31,7 +31,7 @@ export function initSources() {
   if (vlc) {
     const info = guessInfo(vlc.name);
     q = { query: info.title, season: info.season?.toString() ?? "", episode: info.episode?.toString() ?? "", year: info.year?.toString() ?? "", langs: vlc.langs.join(",") || state.settings.prefLangs, hash: vlc.hash };
-    state.tab = "sources";
+    state.tab = "files"; // the Files tab shows the "From VLC" steps
   }
 }
 
@@ -60,7 +60,7 @@ type DirHandle = any;
  * and the permission prompt only shortly after a click, not after a long download or translation.
  * Returns null when the browser has no folder access (the file is then downloaded).
  */
-async function ensureDir(): Promise<DirHandle | null> {
+export async function ensureDir(): Promise<DirHandle | null> {
   const w = window as never as { showDirectoryPicker?: (o: unknown) => Promise<DirHandle> };
   if (!w.showDirectoryPicker) return null;
   let dir = await kvGet<DirHandle>("dirHandle");
@@ -76,7 +76,7 @@ async function ensureDir(): Promise<DirHandle | null> {
   return dir;
 }
 
-async function saveNextToVideo(dir: DirHandle | null, name: string, text: string): Promise<boolean> {
+export async function saveNextToVideo(dir: DirHandle | null, name: string, text: string): Promise<boolean> {
   if (!dir) { download(name, text); return false; }
   const exists = await dir.getFileHandle(name).then(() => true, () => false);
   if (exists && !confirm(`${name}: ${t("replaceFile")}`)) return false;

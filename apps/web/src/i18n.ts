@@ -1,4 +1,4 @@
-export type Lang = "en" | "es";
+export type Lang = "en" | "es" | "ro";
 
 const en = {
   appName: "SubtitleHub",
@@ -47,6 +47,7 @@ const en = {
   myMemoryOk: "I agree to send subtitle text to MyMemory (online, daily quota).",
   email: "Email for MyMemory (raises the quota, optional)",
   settingsSaved: "Settings saved.",
+  vlcTitle: "From VLC", vlcStep1: "Choose the subtitle file (.srt) or drag it into the box below. The video folder is open in your file manager: the file is there.", vlcStep2: "SubtitleHub translates it to the language you pick, on your device.", vlcStep3: "Click “Save next to the video”. Then, in VLC, click “Load subtitle”.", vlcNeedFile: "Add the subtitle file first.", vlcFindOnline: "Find subtitles online",
   footer: "Free and open. Nobody has to sign up anywhere, and nobody has to pay for a free service. No ads. We do not seek credit or a name: every source keeps its own credit.",
 };
 export type Key = keyof typeof en;
@@ -95,12 +96,64 @@ const es: Record<Key, string> = {
   myMemoryOk: "Acepto enviar el texto de los subtítulos a MyMemory (en línea, con cuota diaria).",
   email: "Correo para MyMemory (sube la cuota, opcional)",
   settingsSaved: "Ajustes guardados.",
+  vlcTitle: "Desde VLC", vlcStep1: "Elige el archivo de subtítulos (.srt) o arrástralo a la caja de abajo. La carpeta del vídeo está abierta en tu gestor de archivos: el archivo está ahí.", vlcStep2: "SubtitleHub lo traduce al idioma que elijas, en tu dispositivo.", vlcStep3: "Pulsa «Guardar junto al vídeo». Luego, en VLC, pulsa «Cargar subtítulo».", vlcNeedFile: "Añade primero el archivo de subtítulos.", vlcFindOnline: "Buscar subtítulos en línea",
   footer: "Libre y gratuito. Nadie tiene que registrarse en ningún sitio ni pagar por un servicio gratuito. Sin publicidad. No buscamos mérito ni nombre: cada fuente conserva el suyo.",
 };
 
-const dict = { en, es } as Record<Lang, Record<Key, string>>;
+const ro: Record<Key, string> = {
+  appName: "SubtitleHub",
+  tagline: "Traducere, editare și conversie de subtitrări. Fișierele tale rămân pe dispozitivul tău.",
+  tabFiles: "Fișiere", tabEditor: "Editor", tabSources: "Caută subtitrări", tabSettings: "Setări",
+  dropTitle: "Trage aici fișierele de subtitrare",
+  dropHint: "SRT, VTT, ASS, SSA, SUB, SBV. Poți adăuga mai multe fișiere.",
+  chooseFiles: "Alege fișiere",
+  noFiles: "Niciun fișier încă.",
+  cues: "replici", issues: "avertismente", remove: "Elimină", edit: "Editează", download: "Descarcă",
+  convertTo: "Convertește în", sameFormat: "Păstrează formatul",
+  translateFrom: "Din", translateTo: "Tradu în", auto: "Detectează automat", noTranslate: "Nu traduce",
+  engine: "Motor", run: "Pornește", cancel: "Anulează", downloadZip: "Descarcă tot (ZIP)",
+  organize: "Pune fișierele în foldere (Serial/Sezon)",
+  engineLocal: "local", engineBrowser: "browser", engineQuota: "online, cu cotă",
+  privacy: "Confidențialitate",
+  modelDownload: "Prima traducere descarcă un model (aproximativ 20 MB pe direcție). Rămâne salvat în browser.",
+  done: "Gata", working: "În lucru", failed: "Eșuat", queued: "În așteptare",
+  errNoLang: "Limba sursă este necunoscută. Alege-o din listă.",
+  errNoModel: "Acest motor nu poate traduce această pereche de limbi.",
+  errParse: "Fișierul nu poate fi citit.",
+  partialErrors: "Unele replici nu au putut fi traduse și păstrează textul original.",
+  pickFile: "Alege un fișier în fila Fișiere pentru a-l edita.",
+  undo: "Anulează modificarea", redo: "Refă", save: "Aplică în fișier",
+  shiftAll: "Mută tot (ms)", shiftBack: "Mai devreme", shiftFwd: "Mai târziu",
+  syncTitle: "Sincronizare în două puncte", syncHelp: "Replica A trece la timpul A2. Replica B trece la timpul B2. Restul se ajustează între ele.",
+  cueA: "Replica A", cueB: "Replica B", newTime: "Timp nou",
+  apply: "Aplică",
+  findReplace: "Caută și înlocuiește", find: "Caută", replaceWith: "Înlocuiește cu", regex: "Regex", matchCase: "Respectă majusculele",
+  replaceAll: "Înlocuiește tot", replaced: "înlocuiri",
+  split: "Împarte", merge: "Unește cu următoarea", del: "Șterge", add: "Adaugă replică",
+  validate: "Verifică", fixOverlaps: "Corectează suprapunerile", noIssues: "Nicio problemă găsită.",
+  start: "Început", end: "Sfârșit", text: "Text",
+  page: "Pagina", preview: "Previzualizare", loadVideo: "Încarcă un video pentru previzualizare (rămâne pe dispozitivul tău)",
+  osKey: "Cheie API OpenSubtitles", osUser: "Utilizator", osPass: "Parolă", osHelp: "Ai nevoie de propria cheie gratuită de la opensubtitles.com. Cheia rămâne în acest browser.",
+  localTitle: "Subtitrarea pe care o ai deja", localHelp: "Traduce un fișier de subtitrare din folderul videoclipului (sau unul ales de tine) și salvează rezultatul lângă video. Nu are nevoie de cont sau cheie.", localBtn: "Tradu subtitrarea de lângă video", localPick: "Alege un fișier de subtitrare", noTarget: "Setează „Tradu în” în extensia VLC sau în Fișiere, ca să știu limba țintă.", sameLang: "Subtitrarea este deja în acea limbă.", translating: "Se traduce",
+  osNeedKey: "Pentru căutare ai nevoie de propria cheie API gratuită. Conturile de pe opensubtitles.org nu funcționează aici: 1) Creează un cont nou pe opensubtitles.com. 2) Creează un consumator API la linkul de mai jos. 3) Lipește cheia aici. Rămâne în acest browser.", osLink: "Deschide opensubtitles.com/consumers",
+  osPrivacy: "Căutarea trimite titlul, hash-ul videoclipului și limbile către OpenSubtitles. Videoclipul și fișierele tale nu părăsesc dispozitivul.",
+  search: "Caută", query: "Titlu", season: "Sezon", episode: "Episod", languages: "Limbi (coduri, separate prin virgulă)",
+  results: "Rezultate", use: "Folosește", hashMatch: "Potrivire exactă", fromVideo: "Din VLC",
+  saveNextToVideo: "Salvează lângă video", folderDiffers: "Folderul videoclipului este altul. Continui?", replaceFile: "există deja. Îl înlocuiești?", saved: "Salvat", pickFolder: "Alege folderul videoclipului",
+  language: "Limba interfeței", theme: "Temă", themeAuto: "Sistem", themeLight: "Luminoasă", themeDark: "Întunecată",
+  myMemoryOk: "Sunt de acord să trimit textul subtitrării către MyMemory (online, cu cotă zilnică).",
+  email: "E-mail pentru MyMemory (mărește cota, opțional)",
+  settingsSaved: "Setări salvate.",
+  vlcTitle: "Din VLC", vlcStep1: "Alege fișierul de subtitrare (.srt) sau trage-l în caseta de mai jos. Folderul videoclipului este deschis în managerul de fișiere: fișierul este acolo.", vlcStep2: "SubtitleHub îl traduce în limba aleasă, pe dispozitivul tău.", vlcStep3: "Apasă „Salvează lângă video”. Apoi, în VLC, apasă „Încarcă subtitrarea”.", vlcNeedFile: "Adaugă mai întâi fișierul de subtitrare.", vlcFindOnline: "Caută subtitrări online",
+  footer: "Liber și gratuit. Nimeni nu trebuie să se înregistreze nicăieri sau să plătească pentru un serviciu gratuit. Fără reclame. Nu căutăm merit sau nume: fiecare sursă își păstrează propriul merit.",
+};
+
+const dict = { en, es, ro } as Record<Lang, Record<Key, string>>;
 let current: Lang = "en";
 export const setLang = (l: Lang) => { current = l; document.documentElement.lang = l; };
 export const getLang = () => current;
 export const t = (k: Key): string => dict[current][k] ?? dict.en[k];
-export const initialLang = (): Lang => (navigator.language.toLowerCase().startsWith("es") ? "es" : "en");
+export const initialLang = (): Lang => {
+  const l = navigator.language.toLowerCase();
+  return l.startsWith("es") ? "es" : l.startsWith("ro") ? "ro" : "en";
+};

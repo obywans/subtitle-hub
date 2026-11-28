@@ -13,7 +13,7 @@ export function settingsView(): HTMLElement {
   const save = () => { void kvSet("settings", s); };
   const f = (id: string, label: string, ctl: HTMLElement) => h("div", { class: "field col" }, h("label", { for: id }, label), ctl);
   const lang = h("select", { id: "ui", onchange: () => { s.uiLang = lang.value as Lang; setLang(s.uiLang); save(); notify(); } },
-    h("option", { value: "en", selected: s.uiLang === "en" }, "English"), h("option", { value: "es", selected: s.uiLang === "es" }, "Español"));
+    h("option", { value: "en", selected: s.uiLang === "en" }, "English"), h("option", { value: "es", selected: s.uiLang === "es" }, "Español"), h("option", { value: "ro", selected: s.uiLang === "ro" }, "Română"));
   const theme = h("select", { id: "theme", onchange: () => { s.theme = theme.value as typeof s.theme; applyTheme(); save(); } },
     ...(["auto", "light", "dark"] as const).map((v) => h("option", { value: v, selected: s.theme === v }, v === "auto" ? t("themeAuto") : v === "light" ? t("themeLight") : t("themeDark"))));
   const mm = h("input", { type: "checkbox", id: "mm", checked: s.myMemoryOk, onchange: () => { s.myMemoryOk = mm.checked; save(); } });

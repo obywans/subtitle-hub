@@ -48,3 +48,5 @@ footer{margin:2rem 0 1rem;color:var(--mut);font-size:.85rem;text-align:center}
 .toast.error{background:var(--bad);color:#fff}
 @media (max-width:600px){.file .actions{width:100%}.field.col{min-width:100%}}
 @media (prefers-reduced-motion:no-preference){.btn{transition:border-color .15s}}
+
+.steps{margin:.3rem 0 .6rem 1.2rem;padding:0}.steps li{margin:.25rem 0}

@@ -39,6 +39,10 @@ The window shows "SubtitleHub v..." at the bottom. Check that the version matche
 
 `curl` is needed only for OpenSubtitles.com (see "Console windows on Windows"). Windows 10 and 11 have `curl.exe` in System32. To check, run `curl.exe --version` in PowerShell. Windows 10 and 11 have `curl.exe` in System32. To check, run `curl.exe --version` in PowerShell.
 
+## Interface language
+
+Settings, "Interface language": Auto, English, Español or Română. Auto follows the system language when VLC passes it (macOS and Linux). On Windows it may stay English: choose the language once in Settings. Names of buttons and messages are translated. A few messages from the services (for example a quota message) stay in English. The web app has the same three languages (Settings tab).
+
 ## Console windows on Windows
 
 On Windows, every program that a VLC extension starts (cmd, curl) opens a black console window for a moment. Lua cannot hide it. So the extension starts programs only when there is no other way:
@@ -78,7 +82,7 @@ More buttons:
 
 - **Load subtitle:** loads `<video>.<language>.srt` from the video folder, then from Downloads. Type a full path in "Subtitle file or folder" to load another file or search another folder.
 - **Open video folder:** shows the video in your file manager.
-- **Translate in SubtitleHub:** opens the web app with the video data. The app translates on your device (English to Spanish, for example) and saves the result next to the video. Then click **Load subtitle**.
+- **Translate in SubtitleHub:** opens the web app with the video data (name, language, folder). The web page shows three steps: (1) choose the subtitle file (.srt) or drag it into the box (use **Open video folder** first: it opens your file manager with the video selected, and the subtitle is next to it); (2) the app translates it on your device to the language in "Translate to" (set it in the extension window; if empty, the web page asks); (3) click **Save next to the video**. The file is saved as `<video>.<language>.srt`. In Chrome, Edge and Brave the app writes it into the video folder (you pick the folder once). In other browsers it downloads the file with that name: move it next to the video. Then click **Load subtitle** in VLC.
 
 ## How it works
 

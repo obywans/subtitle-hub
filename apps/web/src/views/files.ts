@@ -1,7 +1,8 @@
-import { FORMATS, type Format } from "@subtitle-hub/core";
+import { FORMATS, outputName, serialize, type Format } from "@subtitle-hub/core";
 import { h, toast } from "../dom";
 import { t } from "../i18n";
-import { addFiles, downloadItem, downloadZip, outName, run } from "../pipeline";
+import { addFiles, downloadItem, downloadZip, outName, resultOf, run } from "../pipeline";
+import { ensureDir, parseVlc, saveNextToVideo } from "./sources";
 import { notify, state } from "../state";
 import { kvSet } from "../store";
 import { langsFor, langName } from "../langs";
@@ -9,9 +10,39 @@ import { langsFor, langName } from "../langs";
 let abort: AbortController | null = null;
 let organize = false;
 let from = "auto";
+let vlcTarget = "";
+
+/** The steps for a user who comes from the VLC extension: choose the .srt, translate, save next to the video. */
+function vlcBanner(vlc: NonNullable<ReturnType<typeof parseVlc>>): HTMLElement {
+  const s = state.settings;
+  const done = state.items.filter((i) => i.status === "done" && i.out);
+  const busy = state.items.some((i) => i.status === "working" || i.status === "queued");
+  const target = h("select", { id: "vlc-to", onchange: () => { vlcTarget = target.value; s.lastTo = vlcTarget; void kvSet("settings", s); } },
+    ...langsFor(s.engine).map((c) => h("option", { value: c, selected: c === vlcTarget }, langName(c))));
+  const save = h("button", { class: "btn primary", disabled: !done.length || busy, onclick: async () => {
+    try {
+      const dir = await ensureDir(); // first: the browser needs the click
+      if (dir === undefined) return;
+      for (const it of done) {
+        const name = outputName(vlc.name, it.out?.lang ?? vlcTarget, "srt");
+        const ok = await saveNextToVideo(dir, name, serialize(resultOf(it).sub, "srt"));
+        toast(ok ? `${t("saved")}: ${name}` : name);
+      }
+    } catch (e) {
+      if (!(e instanceof DOMException && e.name === "AbortError")) toast(e instanceof Error ? e.message : String(e), "error");
+    }
+  } }, t("saveNextToVideo"));
+  return h("div", { class: "card" },
+    h("h2", {}, `${t("vlcTitle")}: ${vlc.name}`),
+    h("ol", { class: "steps" }, h("li", {}, t("vlcStep1")), h("li", {}, t("vlcStep2")), h("li", {}, t("vlcStep3"))),
+    h("div", { class: "toolbar" }, h("div", { class: "field" }, h("label", { for: "vlc-to" }, t("translateTo")), target), save,
+      h("button", { class: "btn ghost", onclick: () => { state.tab = "sources"; notify(); } }, t("vlcFindOnline"))));
+}
 
 export function filesView(): HTMLElement {
   const s = state.settings;
+  const vlc = parseVlc();
+  if (vlc && !vlcTarget) vlcTarget = vlc.to || s.lastTo || (vlc.langs.find((l) => l !== "en") ?? "es");
   const input = h("input", { type: "file", multiple: true, accept: ".srt,.vtt,.ass,.ssa,.sub,.sbv,.txt", class: "sr-only", id: "file-input",
     onchange: async () => { await handle(input.files!); input.value = ""; } });
   const drop = h("label", { class: "drop", for: "file-input", tabindex: "0",
@@ -65,13 +96,22 @@ export function filesView(): HTMLElement {
   const zipBtn = h("button", { class: "btn", disabled: !state.items.length, onclick: () => downloadZip(state.items, organize) }, t("downloadZip"));
   const org = h("label", { class: "check" }, h("input", { type: "checkbox", checked: organize, onchange: (e: Event) => (organize = (e.target as HTMLInputElement).checked) }), t("organize"));
 
-  return h("section", {}, drop, input,
+  return h("section", {}, vlc ? vlcBanner(vlc) : null, drop, input,
     h("div", { class: "toolbar" }, label("fmt", t("convertTo"), fmtSel), label("from", t("translateFrom"), fromSel), label("to", t("translateTo"), toSel), label("engine", t("engine"), engSel), go),
     note, list, h("div", { class: "toolbar" }, zipBtn, org));
 
   async function handle(files: FileList | File[]) {
+    const before = state.items.length;
     const bad = await addFiles(files);
     if (bad.length) toast(t("errParse") + " " + bad.join(", "), "error");
+    const added = state.items.slice(before);
+    // Coming from VLC: translate at once to the chosen language, as .srt.
+    if (vlc && added.length && vlcTarget) {
+      abort = new AbortController();
+      await run(added, { from: "auto", to: vlcTarget, engine: s.engine, fmt: "srt", signal: abort.signal });
+      abort = null;
+      notify();
+    }
   }
 }
 

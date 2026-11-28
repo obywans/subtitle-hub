@@ -2,6 +2,12 @@
 
 Versions follow Semantic Versioning. To release: update the version in `package.json`, move the notes below, then push a tag `vX.Y.Z`. The release workflow packs the VLC extension.
 
+## 0.8.0
+
+- **Web app: a clear path from VLC.** The page that "Translate in SubtitleHub" opens now shows three steps at the top of the Files tab. You choose or drop the .srt, it translates at once to the target language, and "Save next to the video" writes `<video>.<language>.srt` (in a Chromium browser into the video folder, otherwise as a download with that name). Before, it opened the Find subtitles tab, which asked for a key and had no clear place for your own file.
+- **Interface languages: English, Spanish and Romanian**, in the VLC extension (Settings, "Interface language") and in the web app (Settings tab). Buttons, labels, messages and language names are translated.
+- Test fixed to run in English whatever the system language is.
+
 ## 0.7.0
 
 - **Windows: no more console windows for most actions.** The extension no longer starts `cmd` or `curl` for: the update check and update, GuessIt, Gestdown and YTS-Subs. VLC makes those requests itself. The ZIP files of YTS-Subs are unpacked by the extension in plain Lua (no `unzip`, no `tar`).

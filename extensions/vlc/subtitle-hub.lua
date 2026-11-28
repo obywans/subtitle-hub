@@ -11,7 +11,7 @@ License: MPL-2.0. Lua 5.1 to 5.5. VLC 4 is not tested.
 Install: see docs/vlc.md. Rule for this file: the top level only defines things. It reads no global.
 --]]
 
-local VERSION = "0.7.0"
+local VERSION = "0.8.0"
 -- Public key of the project owner (anonymous use is allowed on it, daily quota shared by all users).
 -- You can replace it in subtitle-hub.conf with a line: apikey=YOUR_KEY
 local DEFAULT_KEY = "TdJ4T4soAhlw9QhT8vjYP3z9J2l0RLIO"
@@ -1006,9 +1006,9 @@ SH.file_exists = file_exists
 -- Settings in the VLC user data folder: key=value lines. ------------------------------------------------
 local CONF_DEFAULTS = {
   site = DEFAULT_SITE, lang = "en", lang2 = "", lang3 = "", to = "", apikey = "", username = "", password = "",
-  behavior = "save_load", langext = "yes", removetags = "no", source_os = "yes", source_gd = "yes", source_yts = "yes", autoupdate = "yes", updfail = "0",
+  behavior = "save_load", langext = "yes", removetags = "no", source_os = "yes", source_gd = "yes", source_yts = "yes", autoupdate = "yes", updfail = "0", ui = "auto",
 }
-local CONF_KEYS = { "site", "lang", "lang2", "lang3", "to", "apikey", "username", "password", "behavior", "langext", "removetags", "source_os", "source_gd", "source_yts", "autoupdate", "updfail" }
+local CONF_KEYS = { "site", "lang", "lang2", "lang3", "to", "apikey", "username", "password", "behavior", "langext", "removetags", "source_os", "source_gd", "source_yts", "autoupdate", "updfail", "ui" }
 SH.CONF_KEYS = CONF_KEYS
 
 local function conf_path() return vlc.config.userdatadir() .. "/subtitle-hub.conf" end
@@ -1044,6 +1044,98 @@ function SH.save_conf(c)
   return true
 end
 
+-- Interface languages: English (the text in the code), Spanish and Romanian. -------------------------------
+local TR = {
+  es = {
+    ["Language"] = "Idioma", ["Lang 2"] = "Idioma 2", ["Lang 3"] = "Idioma 3", ["Title"] = "Título", ["Season"] = "Temporada", ["Episode"] = "Episodio",
+    ["Search by hash"] = "Buscar por hash", ["Search by name"] = "Buscar por nombre", ["Download selected"] = "Descargar seleccionado",
+    ["OS OpenSubtitles  GD Gestdown  YT YTS-Subs  * hash  T trusted"] = "OS OpenSubtitles  GD Gestdown  YT YTS-Subs  * hash  T fiable",
+    ["Subtitle file or folder"] = "Archivo o carpeta de subtítulos", ["Load subtitle"] = "Cargar subtítulo", ["Open video folder"] = "Abrir carpeta del vídeo",
+    ["Translate in SubtitleHub"] = "Traducir en SubtitleHub", ["Settings"] = "Ajustes", ["Translate to"] = "Traducir a", ["Site"] = "Sitio",
+    [" - free and open, no sign-up, no ads"] = " - libre y gratuito, sin registro, sin publicidad",
+    ["SubtitleHub - Settings"] = "SubtitleHub - Ajustes", ["API key (optional)"] = "Clave de API (opcional)", ["OpenSubtitles.com user"] = "Usuario de OpenSubtitles.com",
+    ["Password"] = "Contraseña", ["Download"] = "Descarga", ["Language code in file name"] = "Código de idioma en el nombre del archivo",
+    ["Remove tags (italics...)"] = "Quitar etiquetas (cursiva...)", ["Source: OpenSubtitles.com"] = "Fuente: OpenSubtitles.com",
+    ["Source: Gestdown (TV, no account)"] = "Fuente: Gestdown (series, sin cuenta)", ["Source: YTS-Subs (movies, no account)"] = "Fuente: YTS-Subs (películas, sin cuenta)",
+    ["Check for updates at start"] = "Buscar actualizaciones al iniciar", ["Interface language"] = "Idioma de la interfaz", ["Save"] = "Guardar", ["Back"] = "Volver",
+    ["Login is optional (more quota). SubtitleHub V"] = "El inicio de sesión es opcional (más cuota). SubtitleHub V",
+    ["Save and load"] = "Guardar y cargar", ["Load only"] = "Solo cargar", ["Save only"] = "Solo guardar", ["Yes"] = "Sí", ["No"] = "No", ["(none)"] = "(ninguno)", ["Auto"] = "Automático",
+    ["SubtitleHub update"] = "Actualización de SubtitleHub", ["New version: SubtitleHub V"] = "Versión nueva: SubtitleHub V", ["You have: V"] = "Tienes: V",
+    ["Update now"] = "Actualizar ahora", ["Later"] = "Más tarde", ["Installing..."] = "Instalando...", ["Updated to V"] = "Actualizado a V",
+    ["Close and reopen SubtitleHub."] = "Cierra y vuelve a abrir SubtitleHub.", ["Update failed."] = "Falló la actualización.", ["A backup (.bak) is kept."] = "Se guarda una copia de seguridad (.bak).",
+    ["No video is playing."] = "No hay ningún vídeo en reproducción.", ["This is not a local file. Hash search is off."] = "No es un archivo local. La búsqueda por hash no está disponible.",
+    ["This is not a local file."] = "No es un archivo local.", ["The site address must start with http:// or https:// and have no spaces."] = "La dirección del sitio debe empezar por http:// o https:// y no tener espacios.",
+    ["No hash: "] = "Sin hash: ", [". Use Search by name."] = ". Usa Buscar por nombre.", ["Searching by hash..."] = "Buscando por hash...", ["Searching by name..."] = "Buscando por nombre...",
+    ["Search failed: "] = "Falló la búsqueda: ", [" result(s) by hash. Pick one and click Download."] = " resultado(s) por hash. Elige uno y pulsa Descargar.",
+    ["No result by hash. Searching by name..."] = "Sin resultado por hash. Buscando por nombre...", ["Type a title first."] = "Escribe primero un título.", ["No results."] = "Sin resultados.",
+    [" result(s). Pick one and click Download."] = " resultado(s). Elige uno y pulsa Descargar.", ["Pick a result in the list first."] = "Elige primero un resultado de la lista.",
+    ["Downloading..."] = "Descargando...", ["Download failed: "] = "Falló la descarga: ", ["Saved "] = "Guardado ", ["Loaded "] = "Cargado ", ["Loaded: "] = "Cargado: ",
+    ["Opened SubtitleHub in your browser."] = "SubtitleHub abierto en tu navegador.", ["Opened the video folder."] = "Carpeta del vídeo abierta.", ["File not found: "] = "Archivo no encontrado: ",
+    ["No subtitle file found in: "] = "No hay archivo de subtítulos en: ", [". Type the full path of the file in the box."] = ". Escribe la ruta completa del archivo en la caja.",
+    ["Login failed ("] = "Falló el inicio de sesión (", ["). Using anonymous access."] = "). Se usa el acceso anónimo.", ["Settings saved."] = "Ajustes guardados.",
+    ["English"] = "Inglés", ["Spanish"] = "Español", ["French"] = "Francés", ["German"] = "Alemán", ["Italian"] = "Italiano", ["Portuguese (PT)"] = "Portugués (PT)", ["Portuguese (BR)"] = "Portugués (BR)",
+    ["Romanian"] = "Rumano", ["Russian"] = "Ruso", ["Dutch"] = "Neerlandés", ["Polish"] = "Polaco", ["Turkish"] = "Turco", ["Arabic"] = "Árabe", ["Chinese (simplified)"] = "Chino (simplificado)",
+    ["Japanese"] = "Japonés", ["Korean"] = "Coreano", ["Swedish"] = "Sueco", ["Greek"] = "Griego", ["Hebrew"] = "Hebreo", ["Hungarian"] = "Húngaro", ["Czech"] = "Checo", ["Ukrainian"] = "Ucraniano", ["Bulgarian"] = "Búlgaro",
+  },
+  ro = {
+    ["Language"] = "Limbă", ["Lang 2"] = "Limbă 2", ["Lang 3"] = "Limbă 3", ["Title"] = "Titlu", ["Season"] = "Sezon", ["Episode"] = "Episod",
+    ["Search by hash"] = "Caută după hash", ["Search by name"] = "Caută după nume", ["Download selected"] = "Descarcă selecția",
+    ["OS OpenSubtitles  GD Gestdown  YT YTS-Subs  * hash  T trusted"] = "OS OpenSubtitles  GD Gestdown  YT YTS-Subs  * hash  T de încredere",
+    ["Subtitle file or folder"] = "Fișier sau folder de subtitrare", ["Load subtitle"] = "Încarcă subtitrarea", ["Open video folder"] = "Deschide folderul videoclipului",
+    ["Translate in SubtitleHub"] = "Tradu în SubtitleHub", ["Settings"] = "Setări", ["Translate to"] = "Tradu în", ["Site"] = "Site",
+    [" - free and open, no sign-up, no ads"] = " - liber și gratuit, fără înregistrare, fără reclame",
+    ["SubtitleHub - Settings"] = "SubtitleHub - Setări", ["API key (optional)"] = "Cheie API (opțional)", ["OpenSubtitles.com user"] = "Utilizator OpenSubtitles.com",
+    ["Password"] = "Parolă", ["Download"] = "Descărcare", ["Language code in file name"] = "Cod de limbă în numele fișierului",
+    ["Remove tags (italics...)"] = "Elimină etichetele (italice...)", ["Source: OpenSubtitles.com"] = "Sursă: OpenSubtitles.com",
+    ["Source: Gestdown (TV, no account)"] = "Sursă: Gestdown (seriale, fără cont)", ["Source: YTS-Subs (movies, no account)"] = "Sursă: YTS-Subs (filme, fără cont)",
+    ["Check for updates at start"] = "Verifică actualizări la pornire", ["Interface language"] = "Limba interfeței", ["Save"] = "Salvează", ["Back"] = "Înapoi",
+    ["Login is optional (more quota). SubtitleHub V"] = "Autentificarea este opțională (cotă mai mare). SubtitleHub V",
+    ["Save and load"] = "Salvează și încarcă", ["Load only"] = "Doar încarcă", ["Save only"] = "Doar salvează", ["Yes"] = "Da", ["No"] = "Nu", ["(none)"] = "(niciunul)", ["Auto"] = "Automat",
+    ["SubtitleHub update"] = "Actualizare SubtitleHub", ["New version: SubtitleHub V"] = "Versiune nouă: SubtitleHub V", ["You have: V"] = "Ai: V",
+    ["Update now"] = "Actualizează acum", ["Later"] = "Mai târziu", ["Installing..."] = "Se instalează...", ["Updated to V"] = "Actualizat la V",
+    ["Close and reopen SubtitleHub."] = "Închide și redeschide SubtitleHub.", ["Update failed."] = "Actualizarea a eșuat.", ["A backup (.bak) is kept."] = "Se păstrează o copie de siguranță (.bak).",
+    ["No video is playing."] = "Niciun videoclip nu rulează.", ["This is not a local file. Hash search is off."] = "Nu este un fișier local. Căutarea după hash nu este disponibilă.",
+    ["This is not a local file."] = "Nu este un fișier local.", ["The site address must start with http:// or https:// and have no spaces."] = "Adresa site-ului trebuie să înceapă cu http:// sau https:// și să nu aibă spații.",
+    ["No hash: "] = "Fără hash: ", [". Use Search by name."] = ". Folosește Caută după nume.", ["Searching by hash..."] = "Se caută după hash...", ["Searching by name..."] = "Se caută după nume...",
+    ["Search failed: "] = "Căutarea a eșuat: ", [" result(s) by hash. Pick one and click Download."] = " rezultat(e) după hash. Alege unul și apasă Descarcă.",
+    ["No result by hash. Searching by name..."] = "Niciun rezultat după hash. Se caută după nume...", ["Type a title first."] = "Scrie mai întâi un titlu.", ["No results."] = "Niciun rezultat.",
+    [" result(s). Pick one and click Download."] = " rezultat(e). Alege unul și apasă Descarcă.", ["Pick a result in the list first."] = "Alege mai întâi un rezultat din listă.",
+    ["Downloading..."] = "Se descarcă...", ["Download failed: "] = "Descărcarea a eșuat: ", ["Saved "] = "Salvat ", ["Loaded "] = "Încărcat ", ["Loaded: "] = "Încărcat: ",
+    ["Opened SubtitleHub in your browser."] = "SubtitleHub a fost deschis în browser.", ["Opened the video folder."] = "Folderul videoclipului a fost deschis.", ["File not found: "] = "Fișier negăsit: ",
+    ["No subtitle file found in: "] = "Nu s-a găsit niciun fișier de subtitrare în: ", [". Type the full path of the file in the box."] = ". Scrie calea completă a fișierului în casetă.",
+    ["Login failed ("] = "Autentificarea a eșuat (", ["). Using anonymous access."] = "). Se folosește accesul anonim.", ["Settings saved."] = "Setări salvate.",
+    ["English"] = "Engleză", ["Spanish"] = "Spaniolă", ["French"] = "Franceză", ["German"] = "Germană", ["Italian"] = "Italiană", ["Portuguese (PT)"] = "Portugheză (PT)", ["Portuguese (BR)"] = "Portugheză (BR)",
+    ["Romanian"] = "Română", ["Russian"] = "Rusă", ["Dutch"] = "Olandeză", ["Polish"] = "Poloneză", ["Turkish"] = "Turcă", ["Arabic"] = "Arabă", ["Chinese (simplified)"] = "Chineză (simplificată)",
+    ["Japanese"] = "Japoneză", ["Korean"] = "Coreeană", ["Swedish"] = "Suedeză", ["Greek"] = "Greacă", ["Hebrew"] = "Ebraică", ["Hungarian"] = "Maghiară", ["Czech"] = "Cehă", ["Ukrainian"] = "Ucraineană", ["Bulgarian"] = "Bulgară",
+  },
+}
+SH.TR = TR
+
+local ui_lang = "en"
+
+-- "es_ES.UTF-8" -> "es", "ro_RO" -> "ro", anything else -> "en".
+function SH.ui_from_locale(getenv)
+  local raw = (getenv("LC_ALL") or getenv("LC_MESSAGES") or getenv("LANG") or ""):lower()
+  if raw:match("^es") then return "es" end
+  if raw:match("^ro") then return "ro" end
+  return "en"
+end
+
+-- Choose the interface language from the settings ("auto" follows the system).
+function SH.set_ui(c)
+  local u = c and c.ui or "auto"
+  if u ~= "es" and u ~= "ro" and u ~= "en" then u = SH.ui_from_locale(os.getenv) end
+  ui_lang = u
+  return u
+end
+
+-- Text in the interface language. Unknown text stays in English.
+local function T(s)
+  local t = TR[ui_lang]
+  return (t and t[s]) or s
+end
+SH.T = T
+
 -- VLC extension interface ------------------------------------------------------------------
 
 local dlg, w, results, conf = nil, {}, {}, nil
@@ -1065,9 +1157,9 @@ local function status(msg) if w.status then w.status:set_text(msg) end if dlg an
 
 local function current_video()
   local item = vlc.input and vlc.input.item and vlc.input.item()
-  if not item then return nil, "No video is playing." end
+  if not item then return nil, T("No video is playing.") end
   local path = SH.uri_to_path(item:uri())
-  if not path then return { name = item:name() or "" }, "This is not a local file. Hash search is off." end
+  if not path then return { name = item:name() or "" }, T("This is not a local file. Hash search is off.") end
   return { path = path, name = select(2, SH.split_path(path)) }
 end
 
@@ -1083,10 +1175,10 @@ end
 local function fill_lang_dropdown(widget, current, allow_none)
   local first
   for i, l in ipairs(SH.LANGS) do if l[1] == current then first = i end end
-  if first then widget:add_value(SH.LANGS[first][2], first)
-  elseif allow_none then widget:add_value("(none)", 0) end
-  if allow_none and first then widget:add_value("(none)", 0) end
-  for i, l in ipairs(SH.LANGS) do if i ~= first then widget:add_value(l[2], i) end end
+  if first then widget:add_value(T(SH.LANGS[first][2]), first)
+  elseif allow_none then widget:add_value(T("(none)"), 0) end
+  if allow_none and first then widget:add_value(T("(none)"), 0) end
+  for i, l in ipairs(SH.LANGS) do if i ~= first then widget:add_value(T(l[2]), i) end end
 end
 
 -- Preferred languages in order, without repeats.
@@ -1107,7 +1199,7 @@ local function read_main()
   c.lang2 = lang_code(w.lang2, true)
   c.lang3 = lang_code(w.lang3, true)
   if c.site == "" then c.site = DEFAULT_SITE end
-  if not SH.valid_site(c.site) then status("The site address must start with http:// or https:// and have no spaces."); return nil end
+  if not SH.valid_site(c.site) then status(T("The site address must start with http:// or https:// and have no spaces.")); return nil end
   conf = c
   SH.save_conf(c)
   return c
@@ -1122,7 +1214,7 @@ end
 local function ensure_login()
   if conf.username == "" or conf.password == "" or session.token then return end
   local ok, err = SH.login(conf.username, conf.password, api_key(), vlc.config.userdatadir() .. "/subtitle-hub-body.json")
-  if not ok then status("Login failed (" .. tostring(err) .. "). Using anonymous access.") end
+  if not ok then status(T("Login failed (") .. tostring(err) .. T("). Using anonymous access.")) end
 end
 
 local function run_search(p, prefs)
@@ -1139,18 +1231,18 @@ local function do_search(by_hash)
   local prefs = SH.pref_list(c)
   local langs = table.concat(prefs, ",")
   if by_hash then
-    if not v or not v.path then status(why or "This is not a local file."); return end
+    if not v or not v.path then status(why or T("This is not a local file.")); return end
     local h, size = SH.moviehash(v.path)
-    if not h then status("No hash: " .. tostring(size) .. ". Use Search by name."); return end
-    status("Searching by hash...")
+    if not h then status(T("No hash: ") .. tostring(size) .. T(". Use Search by name.")); return end
+    status(T("Searching by hash..."))
     local list, err = run_search({ languages = langs, hash = h }, prefs)
-    if not list then show_results({}); status("Search failed: " .. tostring(err)); return end
+    if not list then show_results({}); status(T("Search failed: ") .. tostring(err)); return end
     if #list > 0 then
       show_results(list)
-      status(#list .. " result(s) by hash. Pick one and click Download.")
+      status(#list .. T(" result(s) by hash. Pick one and click Download."))
       return
     end
-    status("No result by hash. Searching by name...")
+    status(T("No result by hash. Searching by name..."))
   end
   -- Name search. If the fields still hold the local guess, GuessIt refines title, season and episode.
   local title = SH.trim(w.title:get_text())
@@ -1162,42 +1254,42 @@ local function do_search(by_hash)
       w.title:set_text(title); w.season:set_text(season and tostring(season) or ""); w.episode:set_text(episode and tostring(episode) or "")
     end
   end
-  if title == "" then status("Type a title first."); return end
-  status("Searching by name...")
+  if title == "" then status(T("Type a title first.")); return end
+  status(T("Searching by name..."))
   local list, notes = run_search({ languages = langs, query = title, season = season, episode = episode }, prefs)
-  if not list then show_results({}); status("Search failed: " .. tostring(notes)); return end
+  if not list then show_results({}); status(T("Search failed: ") .. tostring(notes)); return end
   show_results(list)
   local extra = (type(notes) == "table" and #notes > 0) and (" " .. table.concat(notes, " ")) or ""
-  status(#list == 0 and ("No results." .. extra) or (#list .. " result(s). Pick one and click Download." .. extra))
+  status(#list == 0 and (T("No results.") .. extra) or (#list .. T(" result(s). Pick one and click Download.") .. extra))
 end
 
 local function on_download()
   local v, why = current_video()
-  if not v or not v.path then status(why or "This is not a local file."); return end
+  if not v or not v.path then status(why or T("This is not a local file.")); return end
   local sel = w.list:get_selection()
   local idx
   for k in pairs(sel or {}) do idx = k end
   local r = idx and results[tonumber(idx)]
-  if not r then status("Pick a result in the list first."); return end
+  if not r then status(T("Pick a result in the list first.")); return end
   ensure_login()
   local lang = tostring(r.lang):lower()
   local body = vlc.config.userdatadir() .. "/subtitle-hub-body.json"
   local cache = vlc.config.userdatadir() .. "/subtitle-hub-cache/" .. select(2, SH.split_path(SH.target_name(v.path, lang, function() return false end, conf.langext ~= "no")))
   local save_next = conf.behavior ~= "load_only"
   local target = save_next and SH.target_name(v.path, lang, SH.file_exists, conf.langext ~= "no") or cache
-  status("Downloading...")
+  status(T("Downloading..."))
   local msg, err = SH.download(r, target, api_key(), body)
   if not msg and save_next then
     -- The video folder may be read-only. Try the VLC user folder.
     msg, err = SH.download(r, cache, api_key(), body)
     if msg then target = cache end
   end
-  if not msg then status("Download failed: " .. tostring(err)); return end
+  if not msg then status(T("Download failed: ") .. tostring(err)); return end
   if conf.removetags == "yes" then SH.clean_tags(target) end
   local name = select(2, SH.split_path(target))
-  if conf.behavior == "save_only" then status("Saved " .. name .. ". " .. msg); return end
+  if conf.behavior == "save_only" then status(T("Saved ") .. name .. ". " .. msg); return end
   vlc.input.add_subtitle(target, true)
-  status("Loaded " .. name .. ". " .. msg)
+  status(T("Loaded ") .. name .. ". " .. msg)
 end
 
 local function on_open_web()
@@ -1209,27 +1301,27 @@ local function on_open_web()
   if v.path then local h, s = SH.moviehash(v.path); if h then hash, size = h, s end end
   local url = SH.build_url(c.site, { name = v.name, hash = hash, size = size, lang = c.lang, to = c.to, dir = v.path and SH.parent_name(v.path) or "" })
   os.execute(SH.open_command(url, SH.os_name()))
-  status("Opened SubtitleHub in your browser.")
+  status(T("Opened SubtitleHub in your browser."))
 end
 
 local function on_folder()
   local v, why = current_video()
-  if not v or not v.path then status(why or "This is not a local file."); return end
+  if not v or not v.path then status(why or T("This is not a local file.")); return end
   os.execute(SH.folder_command(v.path, SH.os_name()))
-  status("Opened the video folder.")
+  status(T("Opened the video folder."))
 end
 
 local function on_load()
   if not read_main() then return end
   local typed = SH.clean_path(w.path:get_text())
   if typed ~= "" and SH.is_subtitle_path(typed) then
-    if not SH.file_exists(typed) then status("File not found: " .. typed); return end
+    if not SH.file_exists(typed) then status(T("File not found: ") .. typed); return end
     vlc.input.add_subtitle(typed, true)
-    status("Loaded: " .. select(2, SH.split_path(typed)))
+    status(T("Loaded: ") .. select(2, SH.split_path(typed)))
     return
   end
   local v, why = current_video()
-  if not v or not v.path then status(why or "This is not a local file."); return end
+  if not v or not v.path then status(why or T("This is not a local file.")); return end
   local langs = {}
   for _, l in ipairs(SH.split_langs(conf.to)) do langs[#langs + 1] = l end
   for _, l in ipairs(SH.pref_list(conf)) do langs[#langs + 1] = l end
@@ -1241,56 +1333,60 @@ local function on_load()
     if dl then dirs[#dirs + 1] = dl end
   end
   local found = SH.find_subtitle(v.path, langs, SH.file_exists, dirs)
-  if not found then status("No subtitle file found in: " .. table.concat(dirs, " ; ") .. ". Type the full path of the file in the box."); return end
+  if not found then status(T("No subtitle file found in: ") .. table.concat(dirs, " ; ") .. T(". Type the full path of the file in the box.")); return end
   vlc.input.add_subtitle(found, true)
-  status("Loaded: " .. found)
+  status(T("Loaded: ") .. found)
 end
 
 -- Settings window ---------------------------------------------------------------------------------
 
 local BEHAVIORS = { { "save_load", "Save and load" }, { "load_only", "Load only" }, { "save_only", "Save only" } }
 local YESNO = { { "yes", "Yes" }, { "no", "No" } }
+local UI_CHOICES = { { "auto", "Auto" }, { "en", "English" }, { "es", "Español" }, { "ro", "Română" } }
 
 local function fill_choice(widget, choices, current)
   local first
   for i, ch in ipairs(choices) do if ch[1] == current then first = i end end
   first = first or 1
-  widget:add_value(choices[first][2], first)
-  for i, ch in ipairs(choices) do if i ~= first then widget:add_value(ch[2], i) end end
+  widget:add_value(T(choices[first][2]), first)
+  for i, ch in ipairs(choices) do if i ~= first then widget:add_value(T(ch[2]), i) end end
 end
 
 local function show_config()
   if dlg then dlg:delete() end
   w = {}
-  dlg = vlc.dialog("SubtitleHub - Settings")
-  dlg:add_label("API key (optional)", 1, 1, 1, 1)
+  dlg = vlc.dialog(T("SubtitleHub - Settings"))
+  dlg:add_label(T("API key (optional)"), 1, 1, 1, 1)
   w.apikey = dlg:add_text_input(conf.apikey, 2, 1, 2, 1)
-  dlg:add_label("OpenSubtitles.com user", 1, 2, 1, 1)
+  dlg:add_label(T("OpenSubtitles.com user"), 1, 2, 1, 1)
   w.username = dlg:add_text_input(conf.username, 2, 2, 2, 1)
-  dlg:add_label("Password", 1, 3, 1, 1)
+  dlg:add_label(T("Password"), 1, 3, 1, 1)
   w.password = dlg:add_text_input(conf.password, 2, 3, 2, 1)
-  dlg:add_label("Download", 1, 4, 1, 1)
+  dlg:add_label(T("Download"), 1, 4, 1, 1)
   w.behavior = dlg:add_dropdown(2, 4, 2, 1)
   fill_choice(w.behavior, BEHAVIORS, conf.behavior)
-  dlg:add_label("Language code in file name", 1, 5, 1, 1)
+  dlg:add_label(T("Language code in file name"), 1, 5, 1, 1)
   w.langext = dlg:add_dropdown(2, 5, 2, 1)
   fill_choice(w.langext, YESNO, conf.langext)
-  dlg:add_label("Remove tags (italics...)", 1, 6, 1, 1)
+  dlg:add_label(T("Remove tags (italics...)"), 1, 6, 1, 1)
   w.removetags = dlg:add_dropdown(2, 6, 2, 1)
   fill_choice(w.removetags, { { "no", "No" }, { "yes", "Yes" } }, conf.removetags)
-  dlg:add_label("Source: OpenSubtitles.com", 1, 7, 1, 1)
+  dlg:add_label(T("Source: OpenSubtitles.com"), 1, 7, 1, 1)
   w.source_os = dlg:add_dropdown(2, 7, 2, 1)
   fill_choice(w.source_os, YESNO, conf.source_os)
-  dlg:add_label("Source: Gestdown (TV, no account)", 1, 8, 1, 1)
+  dlg:add_label(T("Source: Gestdown (TV, no account)"), 1, 8, 1, 1)
   w.source_gd = dlg:add_dropdown(2, 8, 2, 1)
   fill_choice(w.source_gd, YESNO, conf.source_gd)
-  dlg:add_label("Source: YTS-Subs (movies, no account)", 1, 9, 1, 1)
+  dlg:add_label(T("Source: YTS-Subs (movies, no account)"), 1, 9, 1, 1)
   w.source_yts = dlg:add_dropdown(2, 9, 2, 1)
   fill_choice(w.source_yts, YESNO, conf.source_yts)
-  dlg:add_label("Check for updates at start", 1, 10, 1, 1)
+  dlg:add_label(T("Interface language"), 1, 11, 1, 1)
+  w.ui = dlg:add_dropdown(2, 11, 2, 1)
+  fill_choice(w.ui, UI_CHOICES, conf.ui)
+  dlg:add_label(T("Check for updates at start"), 1, 10, 1, 1)
   w.autoupdate = dlg:add_dropdown(2, 10, 2, 1)
   fill_choice(w.autoupdate, YESNO, conf.autoupdate)
-  dlg:add_button("Save", function()
+  dlg:add_button(T("Save"), function()
     local c = {}
     for k, v in pairs(conf) do c[k] = v end
     c.apikey = SH.trim(w.apikey:get_text())
@@ -1303,14 +1399,16 @@ local function show_config()
     c.source_gd = YESNO[tonumber((w.source_gd:get_value())) or 1][1]
     c.source_yts = YESNO[tonumber((w.source_yts:get_value())) or 1][1]
     c.autoupdate = YESNO[tonumber((w.autoupdate:get_value())) or 1][1]
+    c.ui = UI_CHOICES[tonumber((w.ui:get_value())) or 1][1]
+    SH.set_ui(c)
     conf = c
     session.token = nil
     session.base = API
     SH.save_conf(c)
-    show_main("Settings saved.")
-  end, 2, 11, 1, 1)
-  dlg:add_button("Back", function() show_main() end, 3, 11, 1, 1)
-  dlg:add_label("Login is optional (more quota). SubtitleHub V" .. VERSION, 1, 12, 3, 1)
+    show_main(T("Settings saved."))
+  end, 2, 12, 1, 1)
+  dlg:add_button(T("Back"), function() show_main() end, 3, 12, 1, 1)
+  dlg:add_label(T("Login is optional (more quota). SubtitleHub V") .. VERSION, 1, 13, 3, 1)
 end
 
 -- Main window ---------------------------------------------------------------------------------
@@ -1324,70 +1422,71 @@ function show_main(message)
   if v and v.name and v.name ~= "" then title, season, episode = SH.guess(v.name) end
 
   -- Four columns: label, field, label, field. Buttons span two columns so their text fits.
-  dlg:add_label("Language", 1, 1, 1, 1)
+  dlg:add_label(T("Language"), 1, 1, 1, 1)
   w.lang = dlg:add_dropdown(2, 1, 1, 1)
   fill_lang_dropdown(w.lang, conf.lang, false)
-  dlg:add_label("Lang 2", 3, 1, 1, 1)
+  dlg:add_label(T("Lang 2"), 3, 1, 1, 1)
   w.lang2 = dlg:add_dropdown(4, 1, 1, 1)
   fill_lang_dropdown(w.lang2, conf.lang2, true)
-  dlg:add_label("Lang 3", 1, 2, 1, 1)
+  dlg:add_label(T("Lang 3"), 1, 2, 1, 1)
   w.lang3 = dlg:add_dropdown(2, 2, 1, 1)
   fill_lang_dropdown(w.lang3, conf.lang3, true)
-  dlg:add_label("Title", 1, 3, 1, 1)
+  dlg:add_label(T("Title"), 1, 3, 1, 1)
   w.title = dlg:add_text_input(title or "", 2, 3, 3, 1)
-  dlg:add_label("Season", 1, 4, 1, 1)
+  dlg:add_label(T("Season"), 1, 4, 1, 1)
   w.season = dlg:add_text_input(season and tostring(season) or "", 2, 4, 1, 1)
-  dlg:add_label("Episode", 3, 4, 1, 1)
+  dlg:add_label(T("Episode"), 3, 4, 1, 1)
   w.episode = dlg:add_text_input(episode and tostring(episode) or "", 4, 4, 1, 1)
 
-  dlg:add_button("Search by hash", function() do_search(true) end, 1, 5, 2, 1)
-  dlg:add_button("Search by name", function() do_search(false) end, 3, 5, 2, 1)
-  dlg:add_button("Download selected", on_download, 1, 6, 4, 1)
+  dlg:add_button(T("Search by hash"), function() do_search(true) end, 1, 5, 2, 1)
+  dlg:add_button(T("Search by name"), function() do_search(false) end, 3, 5, 2, 1)
+  dlg:add_button(T("Download selected"), on_download, 1, 6, 4, 1)
   w.list = dlg:add_list(1, 7, 4, 1)
-  dlg:add_label("OS OpenSubtitles  GD Gestdown  YT YTS-Subs  * hash  T trusted", 1, 8, 4, 1)
+  dlg:add_label(T("OS OpenSubtitles  GD Gestdown  YT YTS-Subs  * hash  T trusted"), 1, 8, 4, 1)
 
-  dlg:add_label("Subtitle file or folder", 1, 9, 1, 1)
+  dlg:add_label(T("Subtitle file or folder"), 1, 9, 1, 1)
   w.path = dlg:add_text_input("", 2, 9, 3, 1)
-  dlg:add_button("Load subtitle", on_load, 1, 10, 2, 1)
-  dlg:add_button("Open video folder", on_folder, 3, 10, 2, 1)
-  dlg:add_button("Translate in SubtitleHub", on_open_web, 1, 11, 2, 1)
-  dlg:add_button("Settings", show_config, 3, 11, 2, 1)
-  dlg:add_label("Translate to", 1, 12, 1, 1)
+  dlg:add_button(T("Load subtitle"), on_load, 1, 10, 2, 1)
+  dlg:add_button(T("Open video folder"), on_folder, 3, 10, 2, 1)
+  dlg:add_button(T("Translate in SubtitleHub"), on_open_web, 1, 11, 2, 1)
+  dlg:add_button(T("Settings"), show_config, 3, 11, 2, 1)
+  dlg:add_label(T("Translate to"), 1, 12, 1, 1)
   w.to = dlg:add_text_input(conf.to, 2, 12, 1, 1)
-  dlg:add_label("Site", 3, 12, 1, 1)
+  dlg:add_label(T("Site"), 3, 12, 1, 1)
   w.site = dlg:add_text_input(conf.site, 4, 12, 1, 1)
   w.status = dlg:add_label("", 1, 13, 4, 1)
-  dlg:add_label("SubtitleHub V" .. VERSION .. " - free and open, no sign-up, no ads", 1, 14, 4, 1)
-  status(message or (v and (select(2, SH.split_path(v.path or v.name or "")) or "") or "No video is playing."))
+  dlg:add_label("SubtitleHub V" .. VERSION .. T(" - free and open, no sign-up, no ads"), 1, 14, 4, 1)
+  status(message or (v and (select(2, SH.split_path(v.path or v.name or "")) or "") or T("No video is playing.")))
 end
 
 local function show_update(info)
   if dlg then dlg:delete() end
   w = {}
-  dlg = vlc.dialog("SubtitleHub update")
-  dlg:add_label("New version: SubtitleHub V" .. info.version, 1, 1, 2, 1)
-  dlg:add_label("You have: V" .. VERSION, 1, 2, 2, 1)
-  dlg:add_button("Update now", function()
-    w.status:set_text("Installing...")
+  dlg = vlc.dialog(T("SubtitleHub update"))
+  dlg:add_label(T("New version: SubtitleHub V") .. info.version, 1, 1, 2, 1)
+  dlg:add_label(T("You have: V") .. VERSION, 1, 2, 2, 1)
+  dlg:add_button(T("Update now"), function()
+    w.status:set_text(T("Installing..."))
     w.hint:set_text("")
     if dlg.update then dlg:update() end
     local ok, err = SH.install_update(info, SH.self_path(), vlc.config.userdatadir() .. "/subtitle-hub-update.lua")
     if ok then
-      w.status:set_text("Updated to V" .. info.version .. ".")
-      w.hint:set_text("Close and reopen SubtitleHub.")
+      w.status:set_text(T("Updated to V") .. info.version .. ".")
+      w.hint:set_text(T("Close and reopen SubtitleHub."))
     else
-      w.status:set_text("Update failed.")
+      w.status:set_text(T("Update failed."))
       w.hint:set_text(tostring(err):sub(1, 90))
     end
   end, 1, 3, 1, 1)
-  dlg:add_button("Later", function() show_main() end, 2, 3, 1, 1)
+  dlg:add_button(T("Later"), function() show_main() end, 2, 3, 1, 1)
   w.status = dlg:add_label("", 1, 4, 2, 1)
   w.hint = dlg:add_label("", 1, 5, 2, 1)
-  dlg:add_label("A backup (.bak) is kept.", 1, 6, 2, 1)
+  dlg:add_label(T("A backup (.bak) is kept."), 1, 6, 2, 1)
 end
 
 function activate()
   conf = SH.load_conf()
+  SH.set_ui(conf)
   -- The check uses VLC's own network call, which has no timeout. After a failed check (offline), wait one hour.
   if conf.autoupdate ~= "no" and (os.time() - (tonumber(conf.updfail) or 0)) >= 3600 then
     local info, err = SH.check_update()
