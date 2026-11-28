@@ -17,6 +17,10 @@ local all, notes = SH.search_all({ query = "The Office (US)", season = 1, episod
   { prefs = { "en" }, sources = { opensubtitles = false, gestdown = true } })
 check("Gestdown search", all and #all > 0, all and (#all .. " results") or table.concat(notes or {}, " "))
 
+local yts, ynotes = SH.search_all({ query = "The Matrix", languages = "en" },
+  { prefs = { "en" }, sources = { opensubtitles = false, gestdown = false, yts = true } })
+check("YTS-Subs search", yts and #yts > 0, yts and (#yts .. " results") or table.concat(ynotes or {}, " "))
+
 if #failed > 0 then
   local f = io.open(os.getenv("HEALTH_REPORT") or (TMP .. "/health-report.txt"), "w")
   if f then f:write(table.concat(failed, "\n") .. "\n"); f:close() end

@@ -2,7 +2,7 @@
 Subtitle Hub for VLC 3.x  (search, download and load subtitles from OpenSubtitles.com)
 
 Works like VLSub for OpenSubtitles.com, with several sources in one list: OpenSubtitles.com and Gestdown
-(Addic7ed, TV series, no account). Search by video hash (with fallback to the name) or by name (GuessIt),
+(Addic7ed, TV series, no account) and YTS-Subs (movies, no account). Search by video hash (with fallback to the name) or by name (GuessIt),
 up to three preferred languages, quality marks, optional login, download behaviors. Network calls use "curl" (Windows 10/11, macOS and most Linux have it),
 because VLC 3 Lua cannot send HTTPS requests with headers.
 Translation: the button "Translate in Subtitle Hub" opens the web app (local translation).
@@ -11,7 +11,7 @@ License: MPL-2.0. Lua 5.1 to 5.5. VLC 4 is not tested.
 Install: see docs/vlc.md. Rule for this file: the top level only defines things. It reads no global.
 --]]
 
-local VERSION = "0.4.0"
+local VERSION = "0.5.0"
 -- Public key of the project owner (anonymous use is allowed on it, daily quota shared by all users).
 -- You can replace it in subtitle-hub.conf with a line: apikey=YOUR_KEY
 local DEFAULT_KEY = "TdJ4T4soAhlw9QhT8vjYP3z9J2l0RLIO"
@@ -273,7 +273,7 @@ function SH.curl_cmd(os_name, o)
   local a = { os_name == "windows" and "curl.exe" or "curl", "-s", "-S", "--max-time", tostring(o.timeout or 30), "-A", q(USER_AGENT) }
   if o.key then a[#a + 1] = "-H"; a[#a + 1] = q("Api-Key: " .. o.key) end
   if o.token then a[#a + 1] = "-H"; a[#a + 1] = q("Authorization: Bearer " .. o.token) end
-  a[#a + 1] = "-H"; a[#a + 1] = q("Accept: application/json")
+  a[#a + 1] = "-H"; a[#a + 1] = q("Accept: " .. (o.accept or "application/json"))
   if o.body_file then
     a[#a + 1] = "-H"; a[#a + 1] = q("Content-Type: application/json")
     a[#a + 1] = "--data-binary"; a[#a + 1] = q("@" .. o.body_file)
@@ -408,7 +408,7 @@ function SH.result_label(r)
   if r.ai then marks[#marks + 1] = "AI" end
   if r.machine then marks[#marks + 1] = "MT" end
   local rating = (r.rating or 0) > 0 and string.format(", %.1f/10", r.rating) or ""
-  local src = r.provider == "gestdown" and "GD" or "OS"
+  local src = r.provider == "gestdown" and "GD" or r.provider == "yts" and "YT" or "OS"
   return string.format("%s %s[%s] %s  (%d dl%s)", src, #marks > 0 and (table.concat(marks, " ") .. " ") or "", r.lang, rel, r.downloads, rating)
 end
 
@@ -465,7 +465,9 @@ local function norm_title(s) return (s or ""):lower():gsub("[^%w]+", " "):gsub("
 function SH.gd_search(p, prefs, runner)
   runner = runner or SH.run
   local os_name = SH.os_name()
-  if not p.query or p.query == "" or not p.season or not p.episode then return {}, "Gestdown needs title, season and episode." end
+  if not p.query or p.query == "" then return {}, nil end
+  if not p.season and not p.episode then return {}, nil end -- a movie: Gestdown covers series only
+  if not p.season or not p.episode then return {}, "Gestdown needs both season and episode." end
   -- File names say "The Office US", Gestdown says "The Office (US)". Try the title, then the title with the
   -- country in brackets, then the title without its last word.
   local candidates = { p.query }
@@ -524,11 +526,132 @@ function SH.gd_download(r, target_path, runner)
   return "Downloaded from Gestdown (Addic7ed)"
 end
 
+-- YTS-Subs (yts-subs.com): movies, no account. HTML pages and ZIP files, found with Lua patterns. -----------
+local YTS = "https://yts-subs.com"
+local YTS_LANG = {
+  ["en"] = "English", ["es"] = "Spanish", ["fr"] = "French", ["de"] = "German", ["it"] = "Italian", ["pt-pt"] = "Portuguese",
+  ["pt-br"] = "Brazilian Portuguese", ["ro"] = "Romanian", ["ru"] = "Russian", ["nl"] = "Dutch", ["pl"] = "Polish",
+  ["tr"] = "Turkish", ["ar"] = "Arabic", ["zh-cn"] = "Chinese", ["ko"] = "Korean", ["sv"] = "Swedish", ["el"] = "Greek",
+  ["he"] = "Hebrew", ["hu"] = "Hungarian", ["cs"] = "Czech", ["bg"] = "Bulgarian",
+}
+SH.YTS_LANG = YTS_LANG
+
+local B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+function SH.b64decode(s)
+  s = s:gsub("[^%w%+/=]", "")
+  local out, bits, n = {}, 0, 0
+  for c in s:gmatch(".") do
+    if c == "=" then break end
+    local v = B64:find(c, 1, true) - 1
+    bits = bits * 64 + v
+    n = n + 6
+    if n >= 8 then
+      n = n - 8
+      local p = 2 ^ n
+      out[#out + 1] = string.char(math.floor(bits / p))
+      bits = bits % p
+    end
+  end
+  return table.concat(out)
+end
+
+local function html_get(runner, os_name, url)
+  return runner(SH.curl_cmd(os_name, { url = url, accept = "text/html", follow = true }), os_name)
+end
+
+-- Search by title. Finds the movie page, then lists its subtitles in the wanted languages.
+function SH.yts_search(p, prefs, runner)
+  runner = runner or SH.run
+  local os_name = SH.os_name()
+  if not p.query or p.query == "" then return {}, "YTS-Subs needs a title." end
+  if p.season or p.episode then return {}, nil end -- movies only
+  local page = html_get(runner, os_name, YTS .. "/search/" .. SH.url_encode(p.query))
+  if not page or page == "" then return nil, "YTS-Subs: no answer." end
+  -- Pick the movie whose title is the same as the query. Otherwise the first one.
+  local want = norm_title(p.query)
+  local imdb
+  for id, title in page:gmatch('href="/movie%-imdb/(tt%d+)">%s*<div[^>]*>%s*<h3[^>]*>([^<]+)</h3>') do
+    imdb = imdb or id
+    if norm_title(title) == want then imdb = id; break end
+  end
+  if not imdb then return {}, "YTS-Subs: movie not found." end
+  local movie = html_get(runner, os_name, YTS .. "/movie-imdb/" .. imdb)
+  if not movie or movie == "" then return nil, "YTS-Subs: no answer." end
+  local wanted = {}
+  for i, code in ipairs(prefs or {}) do if YTS_LANG[code] then wanted[YTS_LANG[code]:lower()] = code end end
+  local list = {}
+  for row in movie:gmatch('<tr data%-id="%d+"[^>]*>(.-)</tr>') do
+    local lang = row:match('class="sub%-lang">([^<]+)<')
+    local slug = row:match('<a href="/subtitles/([^"]+)"')
+    local code = lang and wanted[lang:lower()]
+    if code and slug then
+      local rating = tonumber(row:match('<span class="label[^"]*">(%-?%d+)</span>')) or 0
+      local title = row:match('<span class="text%-muted">subtitle</span>%s*([^<]-)%s*</a>') or ""
+      local up = row:match('<td class="uploader%-cell">([^<]*)</td>') or ""
+      list[#list + 1] = { provider = "yts", id = slug, lang = code, release = title .. (up ~= "" and (" - " .. up) or ""), file_name = slug,
+        downloads = 0, hash_match = false, trusted = false, hd = false, hi = false, ai = false, machine = false, rating = rating, slug = slug }
+    end
+  end
+  return list, nil
+end
+
+-- List the files in a ZIP and extract them to a folder. Returns the path of the first .srt, or nil and a message.
+function SH.unzip_srt(zip, dir, runner)
+  runner = runner or SH.run
+  local os_name = SH.os_name()
+  local q = function(s) return SH.q(s, os_name) end
+  local list_cmd = os_name == "windows" and ("tar -tf " .. q(zip) .. " 2>&1") or ("unzip -Z1 " .. q(zip) .. " 2>&1")
+  local names = runner(list_cmd, os_name) or ""
+  local srt
+  for line in names:gmatch("[^\r\n]+") do
+    if not srt and line:lower():match("%.srt$") and not line:match("^__MACOSX") then srt = line end
+  end
+  if not srt then return nil, "No .srt file in the ZIP (or no unzip tool: " .. SH.trim(names):sub(1, 80) .. ")" end
+  runner(os_name == "windows" and ('mkdir ' .. q(dir) .. ' 2>nul') or ("mkdir -p " .. q(dir)), os_name)
+  local ex_cmd = os_name == "windows" and ("tar -xf " .. q(zip) .. " -C " .. q(dir) .. " 2>&1") or ("unzip -o -j " .. q(zip) .. " -d " .. q(dir) .. " 2>&1")
+  runner(ex_cmd, os_name)
+  local path = SH.join(dir, (select(2, SH.split_path(srt:gsub("\\", "/")))))
+  if not SH.file_exists(path) then return nil, "Could not extract the .srt file." end
+  return path
+end
+
+local function copy_file(from, to)
+  local f = io.open(from, "rb")
+  if not f then return false end
+  local data = f:read("*a")
+  f:close()
+  local o = io.open(to, "wb")
+  if not o then return false end
+  o:write(data)
+  o:close()
+  return true
+end
+
+function SH.yts_download(r, target_path, tmp_dir, runner)
+  runner = runner or SH.run
+  local os_name = SH.os_name()
+  local page = html_get(runner, os_name, YTS .. "/subtitles/" .. r.slug)
+  local b64 = page and page:match('data%-link="([^"]+)"')
+  local url = b64 and SH.b64decode(b64)
+  -- Only a ZIP on the site's own download host. The address goes into a shell command.
+  if not url or not url:match("^https://[%w%.%-]*yts%-subs%.com/[%w%./%-_]+%.zip$") then return nil, "YTS-Subs: no download link found." end
+  local zip = SH.join(tmp_dir, "yts-" .. tostring(os.time()) .. ".zip")
+  local got = runner(SH.curl_cmd(os_name, { url = url, out_file = zip, follow = true, timeout = 60, accept = "*/*" }), os_name)
+  if not SH.file_exists(zip) then return nil, "Download failed: " .. SH.trim(got or ""):sub(1, 120) end
+  local srt, err = SH.unzip_srt(zip, SH.join(tmp_dir, "yts-unzipped"), runner)
+  os.remove(zip)
+  if not srt then return nil, err end
+  local ok = copy_file(srt, target_path)
+  os.remove(srt)
+  if not ok then return nil, "Cannot write " .. target_path end
+  return "Downloaded from YTS-Subs"
+end
+
 -- One list from all enabled sources. sources: { opensubtitles = bool, gestdown = bool }.
 -- Hash search uses OpenSubtitles only (the others have no hash). Returns list, notes.
 function SH.search_all(p, o)
   o = o or {}
-  local sources = o.sources or { opensubtitles = true, gestdown = true }
+  local sources = o.sources or { opensubtitles = true, gestdown = true, yts = true }
   local list, notes = {}, {}
   if sources.opensubtitles ~= false then
     local l, err = SH.search(p, o.key, o.runner, o.prefs)
@@ -536,6 +659,11 @@ function SH.search_all(p, o)
   end
   if sources.gestdown ~= false and not p.hash then
     local l, note = SH.gd_search(p, o.prefs, o.runner)
+    if l then for _, x in ipairs(l) do list[#list + 1] = x end end
+    if note then notes[#notes + 1] = note end
+  end
+  if sources.yts ~= false and not p.hash then
+    local l, note = SH.yts_search(p, o.prefs, o.runner)
     if l then for _, x in ipairs(l) do list[#list + 1] = x end end
     if note then notes[#notes + 1] = note end
   end
@@ -553,6 +681,7 @@ end
 -- Download from the source of the result.
 function SH.download(r, target_path, key, body_file, runner)
   if r.provider == "gestdown" then return SH.gd_download(r, target_path, runner) end
+  if r.provider == "yts" then return SH.yts_download(r, target_path, (SH.split_path(body_file)):gsub("[/\\]$", "") .. "/subtitle-hub-tmp", runner) end
   return SH.os_download(r, target_path, key, body_file, runner)
 end
 
@@ -635,9 +764,9 @@ SH.file_exists = file_exists
 -- Settings in the VLC user data folder: key=value lines. ------------------------------------------------
 local CONF_DEFAULTS = {
   site = DEFAULT_SITE, lang = "en", lang2 = "", lang3 = "", to = "", apikey = "", username = "", password = "",
-  behavior = "save_load", langext = "yes", removetags = "no", source_os = "yes", source_gd = "yes",
+  behavior = "save_load", langext = "yes", removetags = "no", source_os = "yes", source_gd = "yes", source_yts = "yes",
 }
-local CONF_KEYS = { "site", "lang", "lang2", "lang3", "to", "apikey", "username", "password", "behavior", "langext", "removetags", "source_os", "source_gd" }
+local CONF_KEYS = { "site", "lang", "lang2", "lang3", "to", "apikey", "username", "password", "behavior", "langext", "removetags", "source_os", "source_gd", "source_yts" }
 SH.CONF_KEYS = CONF_KEYS
 
 local function conf_path() return vlc.config.userdatadir() .. "/subtitle-hub.conf" end
@@ -755,7 +884,7 @@ local function ensure_login()
 end
 
 local function run_search(p, prefs)
-  local list, notes = SH.search_all(p, { key = api_key(), prefs = prefs, sources = { opensubtitles = conf.source_os ~= "no", gestdown = conf.source_gd ~= "no" } })
+  local list, notes = SH.search_all(p, { key = api_key(), prefs = prefs, sources = { opensubtitles = conf.source_os ~= "no", gestdown = conf.source_gd ~= "no", yts = conf.source_yts ~= "no" } })
   if #list == 0 and #notes > 0 then return nil, table.concat(notes, " ") end
   return list, notes
 end
@@ -913,6 +1042,9 @@ local function show_config()
   dlg:add_label("Source: Gestdown (TV, no account)", 1, 8, 1, 1)
   w.source_gd = dlg:add_dropdown(2, 8, 2, 1)
   fill_choice(w.source_gd, YESNO, conf.source_gd)
+  dlg:add_label("Source: YTS-Subs (movies, no account)", 1, 9, 1, 1)
+  w.source_yts = dlg:add_dropdown(2, 9, 2, 1)
+  fill_choice(w.source_yts, YESNO, conf.source_yts)
   dlg:add_button("Save", function()
     local c = {}
     for k, v in pairs(conf) do c[k] = v end
@@ -924,14 +1056,15 @@ local function show_config()
     c.removetags = ({ "no", "yes" })[tonumber((w.removetags:get_value())) or 1]
     c.source_os = YESNO[tonumber((w.source_os:get_value())) or 1][1]
     c.source_gd = YESNO[tonumber((w.source_gd:get_value())) or 1][1]
+    c.source_yts = YESNO[tonumber((w.source_yts:get_value())) or 1][1]
     conf = c
     session.token = nil
     session.base = API
     SH.save_conf(c)
     show_main("Settings saved.")
-  end, 2, 9, 1, 1)
-  dlg:add_button("Back", function() show_main() end, 3, 9, 1, 1)
-  dlg:add_label("Login is optional (more quota). v" .. VERSION, 1, 10, 3, 1)
+  end, 2, 10, 1, 1)
+  dlg:add_button("Back", function() show_main() end, 3, 10, 1, 1)
+  dlg:add_label("Login is optional (more quota). v" .. VERSION, 1, 11, 3, 1)
 end
 
 -- Main window ---------------------------------------------------------------------------------
@@ -965,7 +1098,7 @@ function show_main(message)
   dlg:add_button("Search by name", function() do_search(false) end, 3, 5, 2, 1)
   dlg:add_button("Download selected", on_download, 1, 6, 4, 1)
   w.list = dlg:add_list(1, 7, 4, 1)
-  dlg:add_label("OS OpenSubtitles  GD Gestdown  * hash  T trusted  HD  HI  AI/MT", 1, 8, 4, 1)
+  dlg:add_label("OS OpenSubtitles  GD Gestdown  YT YTS-Subs  * hash  T trusted", 1, 8, 4, 1)
 
   dlg:add_label("Subtitle file or folder", 1, 9, 1, 1)
   w.path = dlg:add_text_input("", 2, 9, 3, 1)

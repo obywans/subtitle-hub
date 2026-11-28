@@ -4,7 +4,7 @@ Works with VLC 3.0.x. VLC 4 is not tested. Version shown at the bottom of the wi
 
 It does what VLSub OpenSubtitles.com does, with more than one source in the same list: search by video hash (it falls back to the name) or by name, pick a result, download, and the subtitle loads in VLC. No web page is needed for that.
 
-Sources: OpenSubtitles.com and Gestdown (Addic7ed, TV series, no account). See [SOURCES.md](SOURCES.md).
+Sources: OpenSubtitles.com, Gestdown (Addic7ed, TV series, no account) and YTS-Subs (movies, no account). See [SOURCES.md](SOURCES.md).
 
 ## Install
 
@@ -37,7 +37,7 @@ The window shows "Subtitle Hub v..." at the bottom. Check that the version match
 - macOS: `~/Library/Application Support/org.videolan.vlc/lua/extensions/`
 - Linux: `~/.local/share/vlc/lua/extensions/`
 
-The extension needs `curl`. Windows 10 and 11 have `curl.exe` in System32. To check, run `curl.exe --version` in PowerShell.
+The extension needs `curl`. YTS-Subs also needs `unzip` (macOS and Linux) or `tar` (Windows 10 and later). Windows 10 and 11 have `curl.exe` in System32. To check, run `curl.exe --version` in PowerShell.
 
 ## Use
 

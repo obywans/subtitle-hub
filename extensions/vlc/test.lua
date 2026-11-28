@@ -65,9 +65,9 @@ eq(SH.search_url({ query = "The Matrix", languages = "en", season = 1, episode =
    "https://api.opensubtitles.com/api/v1/subtitles?episode_number=2&languages=en&query=the+matrix&season_number=1", "search_url sorted")
 eq(SH.search_url({ hash = "ABCDEF0123456789", languages = "pt-br" }), "https://api.opensubtitles.com/api/v1/subtitles?languages=pt-br&moviehash=abcdef0123456789", "search_url hash")
 local cmd = SH.curl_cmd("darwin", { url = "https://x/y?a=b&c=d", key = "K", out_file = "/t/it's.srt", follow = true })
-eq(cmd, "curl -s -S --max-time 30 -A 'SubtitleHub v0.4.0' -H 'Api-Key: K' -H 'Accept: application/json' --create-dirs -o '/t/it'\\''s.srt' -L 'https://x/y?a=b&c=d' 2>&1", "curl mac")
+eq(cmd, "curl -s -S --max-time 30 -A 'SubtitleHub v0.5.0' -H 'Api-Key: K' -H 'Accept: application/json' --create-dirs -o '/t/it'\\''s.srt' -L 'https://x/y?a=b&c=d' 2>&1", "curl mac")
 cmd = SH.curl_cmd("windows", { url = "https://x/y?a=b&c=d", key = "K", body_file = "C:\\u\\b.json" })
-eq(cmd, 'curl.exe -s -S --max-time 30 -A "SubtitleHub v0.4.0" -H "Api-Key: K" -H "Accept: application/json" -H "Content-Type: application/json" --data-binary "@C:\\u\\b.json" "https://x/y?a=b&c=d" 2>&1', "curl windows")
+eq(cmd, 'curl.exe -s -S --max-time 30 -A "SubtitleHub v0.5.0" -H "Api-Key: K" -H "Accept: application/json" -H "Content-Type: application/json" --data-binary "@C:\\u\\b.json" "https://x/y?a=b&c=d" 2>&1', "curl windows")
 
 -- search with a fake runner
 local fake = '{"total_count":3,"data":[{"id":"1","attributes":{"language":"es","release":"Rel A","download_count":10,"files":[{"file_id":11,"file_name":"a"}]}},'
@@ -143,7 +143,9 @@ local vs = SH.gd_search({ query = "The Office UK", season = 1, episode = 2 }, { 
 end)
 eq(#vs, 1, "gd finds The Office (UK) from The Office UK"); eq(#variant_urls >= 3, true, "gd tried the plain title first")
 local no_s, no_note = SH.gd_search({ query = "Movie" }, { "es" }, gd_runner)
-eq(#no_s, 0, "gd needs episode"); eq(no_note, "Gestdown needs title, season and episode.", "gd needs episode note")
+eq(#no_s, 0, "gd skips movies"); eq(no_note, nil, "gd silent for movies")
+local half_s, half_note = SH.gd_search({ query = "Show", season = 2 }, { "es" }, gd_runner)
+eq(#half_s, 0, "gd needs episode too"); eq(half_note, "Gestdown needs both season and episode.", "gd half note")
 local gtarget = TMP .. "/sh-gd.srt"
 os.remove(gtarget)
 local gmsg = SH.download(gl[1], gtarget, nil, TMP .. "/x.json", function(c)
@@ -154,6 +156,50 @@ eq(gmsg, "Downloaded from Gestdown (Addic7ed)", "gd download ok")
 os.remove(gtarget)
 local gbad = SH.download(gl[1], gtarget, nil, TMP .. "/x.json", function() local out = io.open(gtarget, "wb"); out:write("Too Many Requests"); out:close(); return "" end)
 eq(gbad, nil, "gd limit page rejected"); eq(io.open(gtarget, "rb"), nil, "gd bad file removed")
+
+-- YTS-Subs (movies, no account)
+eq(SH.b64decode("aGVsbG8="), "hello", "b64 padded"); eq(SH.b64decode("aGVsbG8gd29ybGQ"), "hello world", "b64 no padding")
+eq(SH.b64decode("aHR0cHM6Ly94LnppcA=="), "https://x.zip", "b64 url")
+local yts_search_html = '<a href="/movie-imdb/tt111" itemprop="url"><img></a><a href="/movie-imdb/tt111">\n<div class="col-xs-12"><h3 class="media-heading" itemprop="name">The Matrix Resurrections</h3></div></a>'
+  .. '<a href="/movie-imdb/tt222" itemprop="url"><img></a><a href="/movie-imdb/tt222">\n<div class="col-xs-12"><h3 class="media-heading" itemprop="name">The Matrix</h3></div></a>'
+local yts_movie_html = '<table><tr data-id="1" class="high-rating"><td class="rating-cell"><span class="label label-success">2</span></td><td class="flag-cell"><span class="flag flag-es"></span><span class="sub-lang">Spanish</span></td><td><a href="/subtitles/the-matrix-1999-spanish-yify-5"><span class="text-muted">subtitle</span> The Matrix</a></td><td class="uploader-cell">Ana</td></tr>'
+  .. '<tr data-id="2"><td class="rating-cell"><span class="label ">0</span></td><td class="flag-cell"><span class="sub-lang">Arabic</span></td><td><a href="/subtitles/the-matrix-1999-arabic-yify-6"><span class="text-muted">subtitle</span> The Matrix</a></td><td class="uploader-cell">Nader</td></tr></table>'
+local yts_urls = {}
+local ys, ynote = SH.yts_search({ query = "The Matrix" }, { "es" }, function(c)
+  yts_urls[#yts_urls + 1] = c
+  if c:find("/search/", 1, true) then return yts_search_html end
+  if c:find("/movie-imdb/tt222", 1, true) then return yts_movie_html end
+  return ""
+end)
+eq(#ys, 1, "yts one Spanish result"); eq(ys[1].provider, "yts", "yts provider"); eq(ys[1].lang, "es", "yts lang"); eq(ys[1].rating, 2, "yts rating")
+eq(ys[1].release, "The Matrix - Ana", "yts release"); eq(ys[1].slug, "the-matrix-1999-spanish-yify-5", "yts slug")
+eq(yts_urls[2]:find("/movie-imdb/tt222", 1, true) ~= nil, true, "yts picked the exact title, not the first hit")
+eq(SH.result_label(ys[1]), "YT [es] The Matrix - Ana  (0 dl, 2.0/10)", "yts label")
+local ytv = SH.yts_search({ query = "The Office", season = 1, episode = 1 }, { "es" }, function() error("must not run for series") end)
+eq(#ytv, 0, "yts skips series")
+-- download: page -> data-link -> zip -> unzip -> copy
+local ytmp = TMP .. "/sh-yts-tmp"
+os.execute("mkdir -p '" .. ytmp .. "'")
+local ytarget = TMP .. "/sh-yts.srt"
+os.remove(ytarget)
+local steps = {}
+local ymsg, yerr = SH.yts_download(ys[1], ytarget, ytmp, function(c)
+  steps[#steps + 1] = c
+  if c:find("/subtitles/the-matrix-1999-spanish-yify-5", 1, true) then return '<a id="btn-download-subtitle" data-link="' .. "aHR0cHM6Ly9zdWJ0aXRsZXMueXRzLXN1YnMuY29tL3N1YnRpdGxlcy94LnppcA==" .. '">' end
+  if c:find("https://subtitles.yts-subs.com/subtitles/x.zip", 1, true) then local o = io.open(c:match("%-o '([^']+)'"), "wb"); o:write("zipdata"); o:close(); return "" end
+  if c:find("unzip -Z1", 1, true) then return "Movie-Spanish.srt\n" end
+  if c:find("unzip -o", 1, true) then os.execute("mkdir -p '" .. ytmp .. "/yts-unzipped'"); local o = io.open(ytmp .. "/yts-unzipped/Movie-Spanish.srt", "wb"); o:write("1\n00:00:01,000 --> 00:00:02,000\nHola\n"); o:close(); return "" end
+  return ""
+end)
+eq(ymsg, "Downloaded from YTS-Subs", "yts download ok"); eq(yerr, nil, "yts no error")
+local yf = io.open(ytarget, "rb"); local ytext = yf and yf:read("*a") or ""; if yf then yf:close() end
+eq(ytext, "1\n00:00:01,000 --> 00:00:02,000\nHola\n", "yts file copied")
+os.remove(ytarget)
+local bad1, e1 = SH.yts_download(ys[1], ytarget, ytmp, function() return "<html>no link</html>" end)
+eq(bad1, nil, "yts no link"); eq(e1, "YTS-Subs: no download link found.", "yts no link message")
+os.execute("rm -rf '" .. ytmp .. "'")
+local evil = SH.yts_download(ys[1], ytarget, ytmp, function(c) if c:find("/subtitles/", 1, true) then return '<a data-link="' .. "aHR0cHM6Ly9ldmlsLmV4YW1wbGUvJDtybSAteC56aXA=" .. '">' end return "" end)
+eq(evil, nil, "yts rejects foreign or odd download hosts")
 
 -- one list from several sources
 local both_runner = function(c)
@@ -232,7 +278,7 @@ do -- the video exists with 200000 bytes, so the hash works
 end
 activate()
 local function find_label(prefix) for _, wd in ipairs(widgets) do if wd.kind == "label" and wd.text:sub(1, #prefix) == prefix then return wd end end end
-eq(find_label("Subtitle Hub v").text, "Subtitle Hub v0.4.0 - free and open, no sign-up, no ads", "version shown")
+eq(find_label("Subtitle Hub v").text, "Subtitle Hub v0.5.0 - free and open, no sign-up, no ads", "version shown")
 local title_input, list_widget
 for _, wd in ipairs(widgets) do
   if wd.kind == "input" and wd.text == "sh-video" then title_input = wd end

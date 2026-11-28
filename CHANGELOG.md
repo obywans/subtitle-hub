@@ -2,6 +2,11 @@
 
 Versions follow Semantic Versioning. To release: update the version in `package.json`, move the notes below, then push a tag `vX.Y.Z`. The release workflow packs the VLC extension.
 
+## 0.5.0
+
+- New source: YTS-Subs (movies, no account, ZIP files unpacked with `unzip` or `tar`). Code `YT` in the list.
+- Check of 14 candidate sites with real requests. Result in docs/SOURCES.md.
+
 ## 0.4.0
 
 - Several sources in one list: OpenSubtitles.com and Gestdown (Addic7ed, TV series, no account). Each result shows its source. Sources can be turned off in Settings. See docs/SOURCES.md.

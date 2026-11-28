@@ -7,7 +7,8 @@
 - [ ] Test "Save next to the video" in a Chromium browser with a real folder. Not tested.
 - [x] OpenSubtitles search and download tested with a real key through curl on macOS (2026-11-28).
 - [x] macOS test in a real VLC 3.0.24 window: dialog, search by name, download, auto-load (2026-11-28).
-- [ ] More sources (see docs/SOURCES.md): SubDL (key and unzip), Podnapisi, YIFY, others. Check terms first.
+- [ ] More sources (see docs/SOURCES.md): TVsubtitles.net, TVsubs.net, MovieSubtitles.org, Podnapisi (retry). Check terms first.
+- [ ] Test the Windows `tar` path for ZIP files (YTS-Subs).
 - [ ] Verify the Gestdown language names other than English and Spanish.
 - [ ] Windows 11 test of the new extension (curl, dialog, list, download).
 - [ ] Search by hash inside a real VLC window.

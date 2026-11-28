@@ -1,6 +1,6 @@
 # Weekly routine
 
-Last sweep: **2026-11-28** (version 0.4.0).
+Last sweep: **2026-11-28** (version 0.5.0). Pending from that sweep: TVsubtitles.net, TVsubs.net, MovieSubtitles.org (answer, not analyzed yet).
 
 Every week:
 
