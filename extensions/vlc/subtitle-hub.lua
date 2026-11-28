@@ -10,7 +10,7 @@ License: MPL-2.0. Lua 5.1 to 5.5. VLC 4 is not tested.
 Install: see docs/vlc.md. Rule for this file: the top level only defines things. It reads no global.
 --]]
 
-local VERSION = "0.2.0"
+local VERSION = "0.2.1"
 -- Public key of the project owner (anonymous use is allowed on it, daily quota shared by all users).
 -- You can replace it in subtitle-hub.conf with a line: apikey=YOUR_KEY
 local DEFAULT_KEY = "TdJ4T4soAhlw9QhT8vjYP3z9J2l0RLIO"
@@ -491,7 +491,7 @@ local function api_key() return (conf and conf.apikey ~= "" and conf.apikey) or 
 local function read_ui()
   local c = {
     site = w.site:get_text(), to = w.to:get_text(), apikey = conf.apikey,
-    lang = SH.LANGS[tonumber(w.lang:get_value()) or 1][1],
+    lang = SH.LANGS[tonumber((w.lang:get_value())) or 1][1], -- get_value() returns two values in VLC
   }
   if c.site == "" then c.site = DEFAULT_SITE end
   if not SH.valid_site(c.site) then status("The site address must start with http:// or https:// and have no spaces."); return nil end
@@ -605,35 +605,36 @@ function activate()
   local title, season, episode = "", nil, nil
   if v and v.name and v.name ~= "" then title, season, episode = SH.guess(v.name) end
 
+  -- Four columns: label, field, label, field. Buttons span two columns so their text fits.
   dlg:add_label("Language", 1, 1, 1, 1)
-  w.lang = dlg:add_dropdown(2, 1, 2, 1)
+  w.lang = dlg:add_dropdown(2, 1, 1, 1)
   local first
   for i, l in ipairs(SH.LANGS) do if l[1] == conf.lang then first = i end end
   if first then w.lang:add_value(SH.LANGS[first][2], first) end
   for i, l in ipairs(SH.LANGS) do if i ~= first then w.lang:add_value(l[2], i) end end
-  dlg:add_label("Title", 4, 1, 1, 1)
-  w.title = dlg:add_text_input(title or "", 5, 1, 2, 1)
+  dlg:add_label("Title", 3, 1, 1, 1)
+  w.title = dlg:add_text_input(title or "", 4, 1, 1, 1)
   dlg:add_label("Season", 1, 2, 1, 1)
   w.season = dlg:add_text_input(season and tostring(season) or "", 2, 2, 1, 1)
-  dlg:add_label("Episode", 4, 2, 1, 1)
-  w.episode = dlg:add_text_input(episode and tostring(episode) or "", 5, 2, 1, 1)
+  dlg:add_label("Episode", 3, 2, 1, 1)
+  w.episode = dlg:add_text_input(episode and tostring(episode) or "", 4, 2, 1, 1)
 
   dlg:add_button("Search by hash", function() do_search(true) end, 1, 3, 2, 1)
   dlg:add_button("Search by name", function() do_search(false) end, 3, 3, 2, 1)
-  dlg:add_button("Download selected", on_download, 5, 3, 2, 1)
-  w.list = dlg:add_list(1, 4, 6, 1)
+  dlg:add_button("Download selected", on_download, 1, 4, 4, 1)
+  w.list = dlg:add_list(1, 5, 4, 1)
 
-  dlg:add_label("Subtitle file or folder", 1, 5, 1, 1)
-  w.path = dlg:add_text_input("", 2, 5, 5, 1)
-  dlg:add_button("Load subtitle", on_load, 1, 6, 2, 1)
-  dlg:add_button("Open video folder", on_folder, 3, 6, 2, 1)
-  dlg:add_button("Translate in Subtitle Hub", on_open_web, 5, 6, 2, 1)
-  dlg:add_label("Translate to", 1, 7, 1, 1)
-  w.to = dlg:add_text_input(conf.to, 2, 7, 1, 1)
-  dlg:add_label("Site", 3, 7, 1, 1)
-  w.site = dlg:add_text_input(conf.site, 4, 7, 3, 1)
-  w.status = dlg:add_label("", 1, 8, 6, 1)
-  dlg:add_label("Subtitle Hub v" .. VERSION, 1, 9, 6, 1)
+  dlg:add_label("Subtitle file or folder", 1, 6, 1, 1)
+  w.path = dlg:add_text_input("", 2, 6, 3, 1)
+  dlg:add_button("Load subtitle", on_load, 1, 7, 2, 1)
+  dlg:add_button("Open video folder", on_folder, 3, 7, 2, 1)
+  dlg:add_button("Translate in Subtitle Hub", on_open_web, 1, 8, 4, 1)
+  dlg:add_label("Translate to", 1, 9, 1, 1)
+  w.to = dlg:add_text_input(conf.to, 2, 9, 1, 1)
+  dlg:add_label("Site", 3, 9, 1, 1)
+  w.site = dlg:add_text_input(conf.site, 4, 9, 1, 1)
+  w.status = dlg:add_label("", 1, 10, 4, 1)
+  dlg:add_label("Subtitle Hub v" .. VERSION, 1, 11, 4, 1)
   status(v and (select(2, SH.split_path(v.path or v.name or "")) or "") or "No video is playing.")
 end
 

@@ -31,13 +31,21 @@ npm run test:lua   # tests of the VLC extension helpers
 npm run build      # site in apps/web/dist
 ```
 
-## Install the VLC extension (Windows)
+## Install the VLC extension
+
+Windows (PowerShell):
 
 ```powershell
 irm https://raw.githubusercontent.com/obywans/subtitle-hub/main/scripts/install.ps1 | iex
 ```
 
-Other systems: see [docs/vlc.md](docs/vlc.md). Web app: https://obywans.github.io/subtitle-hub/
+macOS and Linux (Terminal):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/obywans/subtitle-hub/main/scripts/install.sh | sh
+```
+
+Then quit VLC and open it again. On macOS: menu VLC, Extensions. On Windows: View, Subtitle Hub. Details: [docs/vlc.md](docs/vlc.md). Web app: https://obywans.github.io/subtitle-hub/
 
 ## Publish the site
 

@@ -6,15 +6,30 @@ It does what VLSub does: search by video hash or by name, pick a result, downloa
 
 ## Install
 
-**Windows (PowerShell):**
+**Windows 10/11 (PowerShell):**
 
 ```powershell
 irm https://raw.githubusercontent.com/obywans/subtitle-hub/main/scripts/install.ps1 | iex
 ```
 
-The script copies one file to `%APPDATA%\vlc\lua\extensions`. Read it first: `scripts/install.ps1`.
+**macOS and Linux (Terminal):**
 
-**Manual:** copy `extensions/vlc/subtitle-hub.lua` to the extensions folder, then restart VLC.
+```bash
+curl -fsSL https://raw.githubusercontent.com/obywans/subtitle-hub/main/scripts/install.sh | sh
+```
+
+Each script copies one file, prints the folder and the version, and checks for `curl`. Read them first: `scripts/install.ps1`, `scripts/install.sh`.
+
+**Then close VLC completely and open it again.** VLC reads extensions only at start. On macOS use Cmd+Q.
+
+Where to find it in VLC:
+
+- **macOS:** menu bar, **VLC, then Extensions** (in Spanish: VLC, Extensiones).
+- **Windows and Linux:** menu **View, then Subtitle Hub**.
+
+The window shows "Subtitle Hub v..." at the bottom. Check that the version matches the release.
+
+**Manual install:** copy `extensions/vlc/subtitle-hub.lua` to the folder below and restart VLC.
 
 - Windows: `%APPDATA%\vlc\lua\extensions\`
 - macOS: `~/Library/Application Support/org.videolan.vlc/lua/extensions/`
@@ -25,7 +40,7 @@ The extension needs `curl`. Windows 10 and 11 have `curl.exe` in System32. To ch
 ## Use
 
 1. Play a local video.
-2. Open the menu View, then Subtitle Hub.
+2. Open the extension (see "Where to find it in VLC").
 3. Choose the language. Click **Search by hash** (exact match for this file) or **Search by name** (title, season and episode are filled from the file name).
 4. Pick a result in the list. A star means an exact hash match.
 5. Click **Download selected**. The file is saved next to the video as `<video>.<language>.srt` and loads at once. An existing file is never replaced: the new one gets a number (`.2.srt`).
@@ -52,8 +67,8 @@ The file holds a public API key of the project owner. It allows anonymous use. A
 
 ## Limits
 
-- Tested: the helper functions and the dialog logic (`npm run test:lua`), and a real search and download on macOS with `curl` (`extensions/vlc/live_test.lua`). VLC 3.0.24 on macOS loads the file without a Lua error.
-- Not tested: the dialog inside a real VLC window, and everything on Windows and Linux.
+- Tested on macOS with VLC 3.0.24 (real window): the dialog opens, search by name returns results, a download is saved next to the video as <video>.<lang>.srt, and VLC loads it. Also tested: helper functions and dialog logic (`npm run test:lua`), and a real API call (`extensions/vlc/live_test.lua`).
+- Not tested: search by hash inside the window (the hash function is tested), and everything on Windows and Linux.
 - The hash needs a local file of at least 128 KiB. Streams get no hash. Use the search by name.
 - On Windows, `curl` may flash a console window.
 - VLC 3 has no file picker for extensions: type paths.

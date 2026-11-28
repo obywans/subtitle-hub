@@ -2,6 +2,13 @@
 
 Versions follow Semantic Versioning. To release: update the version in `package.json`, move the notes below, then push a tag `vX.Y.Z`. The release workflow packs the VLC extension.
 
+## 0.2.1
+
+- Fix: every button failed in real VLC (`get_value()` returns two values). Found by running the extension in VLC 3.0.24 on macOS.
+- Dialog layout: buttons no longer overlap.
+- Installers: `scripts/install.sh` (macOS and Linux). `scripts/install.ps1` also checks curl, prints the version and handles a Store VLC folder (not verified).
+- Docs: where the menu is on each system.
+
 ## 0.2.0
 
 - VLC extension rebuilt like VLSub: search by hash or name, result list, download and auto-load, all inside VLC. Uses curl and HTTPS. Title, season and episode filled from the file name. Never replaces an existing subtitle file.
