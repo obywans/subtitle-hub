@@ -4,7 +4,7 @@ Works with VLC 3.0.x. VLC 4 is not tested. Version shown at the bottom of the wi
 
 It does what VLSub OpenSubtitles.com does, with more than one source in the same list: search by video hash (it falls back to the name) or by name, pick a result, download, and the subtitle loads in VLC. No web page is needed for that.
 
-Sources: OpenSubtitles.com, Gestdown (Addic7ed, TV series, no account) and YTS-Subs (movies, no account). See [SOURCES.md](SOURCES.md).
+Sources: OpenSubtitles.com, Gestdown (Addic7ed, TV series, no account), YTS-Subs (movies, no account) and The Subtitle DB (movies and TV, no account, 43 languages). See [SOURCES.md](SOURCES.md).
 
 ## Install
 
@@ -52,12 +52,12 @@ On Windows, every program that a VLC extension starts (cmd, curl) opens a black 
 | Action | Console window |
 |---|---|
 | Open the extension, check for a new version, update | No (VLC makes the request) |
-| Search and download from Gestdown and YTS-Subs (the ZIP is unpacked by the extension itself) | No |
+| Search and download from Gestdown, YTS-Subs (the ZIP is unpacked by the extension itself) and The Subtitle DB | No |
 | GuessIt (title, season, episode from the file name) | No |
 | Search or download from OpenSubtitles.com | **Yes, one short window per search and per download.** The service needs a header with the key (and a POST to download). VLC cannot send that by itself. |
 | Buttons "Translate in SubtitleHub" and "Open video folder" | Yes, one window per click |
 
-To have no console window at all: Settings, "Source: OpenSubtitles.com", No. Then only Gestdown (series) and YTS-Subs (movies) are used.
+To have no console window at all: Settings, "Source: OpenSubtitles.com", No. Then only Gestdown (series), YTS-Subs (movies) and The Subtitle DB (both) are used.
 
 ## Updates
 

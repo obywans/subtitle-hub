@@ -7,6 +7,7 @@ The VLC extension shows one list from several sources. Each result starts with a
 | `OS` | OpenSubtitles.com | None (project key). Your login raises the quota. | Movies and series. Search by hash or name. |
 | `GD` | Gestdown (Addic7ed) | None | TV series. Needs title, season and episode. |
 | `YT` | YTS-Subs (yts-subs.com, YIFY) | None | Movies. Search by title. |
+| `TS` | The Subtitle DB (thesubtitledb.org) | None | Movies and series, 43 languages. Search by title (with season and episode). No hash. Limit: 1,000 downloads an hour. |
 
 ## Check of 14 candidate sites (2026-11-28)
 
@@ -47,7 +48,7 @@ Same method: real requests, honest user agent, `robots.txt` read. "No connection
 | Not a subtitle source for films and series | downsub.com (subtitles of online videos) |
 | Works, but too small | subtitulamos.tv: the search answers in JSON without a key, but the catalog is small (no result for "breaking bad"). |
 | **Rejected on purpose** | **tvsubtitles.net**: the search works, but the download page shows a countdown and builds the file name in JavaScript from split strings. Rebuilding that link is a way around a measure made against scripts. We do not do it. |
-| Answers, `robots.txt` allows, and a **free API with no key** | **thesubtitledb.org** (2026-11-28, third sweep). Documented API at `api.thesubtitledb.org`: `/v1/by-title?q=…&lang=…` and `/v1/by-releasename` need no key, and `/get/{id}` downloads the file (1,000 downloads an hour without a key, lookups unlimited). Tested: "The Matrix" in Spanish and "Breaking Bad S01E01" in Romanian gave results, and one download gave a valid SRT. 43 languages, Romanian included. **Best candidate to add next** (code `TS`). No search by video hash. |
+| Answers, `robots.txt` allows, and a **free API with no key** | **thesubtitledb.org** (2026-11-28, third sweep). Documented API at `api.thesubtitledb.org`: `/v1/by-title?q=…&lang=…` and `/v1/by-releasename` need no key, and `/get/{id}` downloads the file (1,000 downloads an hour without a key, lookups unlimited). Tested: "The Matrix" in Spanish and "Breaking Bad S01E01" in Romanian gave results, and one download gave a valid SRT. 43 languages, Romanian included. **Added in 0.13.0** (code `TS`). Real VLC 3.0.24 follows its download redirect. No search by video hash. |
 | Works, but needs scraping or has no clear download | **subtitrari-noi.ro** (Romanian): pages are public, `robots.txt` allows, a detail page shows a direct ZIP link, but the search runs through an AJAX call that answered with a short page for "matrix". Not integrated: more analysis. **subs4free.info**, **subs4series.com**, **subtitles.gr** (Greek): `robots.txt` allows, search pages answer, but the download link is not in the page (it uses a script or a login modal). Not integrated. **tvsubs.net**, **moviesubtitles.org**: old sites, search answers (moviesubtitles.org gave HTTP 500 once), no `robots.txt`. Low value. **justsubtitles.com**: a Next.js site, no public search or download address found. |
 | Not a source | **english-subtitles.org**: the domain now shows a football streaming site (title "90phut"). **opensubs.app**: an AI subtitle generator. **subdl.net**: now "SubDL AI"; the API still needs a key (see above). |
 

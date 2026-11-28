@@ -2,6 +2,12 @@
 
 Versions follow Semantic Versioning. To release: update the version in `package.json`, move the notes below, then push a tag `vX.Y.Z`. The release workflow packs the VLC extension.
 
+## 0.13.0
+
+- **New source: The Subtitle DB** (thesubtitledb.org, code `TS`). Movies and series, 43 languages (Romanian included), no account, no key. The extension searches by title (and season and episode) and downloads the SRT. No search by video hash. The site allows 1,000 downloads an hour without a key. Turn it off in Settings, "Source: The Subtitle DB".
+- Checked: real search and download with curl (macOS), and the download redirect in real VLC 3.0.24. Not checked inside the VLC dialog and on Windows and Linux.
+- A judgment call, open to veto: the site holds subtitles from third parties. It has a public API and a "Report a rights issue" page. If its owners object, we remove the source.
+
 ## 0.12.1
 
 - Third source sweep: the last 11 sites tested with real requests (docs/SOURCES.md). New best candidate: thesubtitledb.org (free API, no key, 43 languages with Romanian), to be added next. Four sites are not sources (changed owner or purpose).

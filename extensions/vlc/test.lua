@@ -77,9 +77,9 @@ eq(SH.search_url({ query = "The Matrix", languages = "en", season = 1, episode =
    "https://api.opensubtitles.com/api/v1/subtitles?episode_number=2&languages=en&query=the+matrix&season_number=1", "search_url sorted")
 eq(SH.search_url({ hash = "ABCDEF0123456789", languages = "pt-br" }), "https://api.opensubtitles.com/api/v1/subtitles?languages=pt-br&moviehash=abcdef0123456789", "search_url hash")
 local cmd = SH.curl_cmd("darwin", { url = "https://x/y?a=b&c=d", key = "K", out_file = "/t/it's.srt", follow = true })
-eq(cmd, "curl -s -S --max-time 30 -A 'SubtitleHub v0.12.1' -H 'Api-Key: K' -H 'Accept: application/json' --create-dirs -o '/t/it'\\''s.srt' -L 'https://x/y?a=b&c=d' 2>&1", "curl mac")
+eq(cmd, "curl -s -S --max-time 30 -A 'SubtitleHub v0.13.0' -H 'Api-Key: K' -H 'Accept: application/json' --create-dirs -o '/t/it'\\''s.srt' -L 'https://x/y?a=b&c=d' 2>&1", "curl mac")
 cmd = SH.curl_cmd("windows", { url = "https://x/y?a=b&c=d", key = "K", body_file = "C:\\u\\b.json" })
-eq(cmd, 'curl.exe -s -S --max-time 30 -A "SubtitleHub v0.12.1" -H "Api-Key: K" -H "Accept: application/json" -H "Content-Type: application/json" --data-binary "@C:\\u\\b.json" "https://x/y?a=b&c=d" 2>&1', "curl windows")
+eq(cmd, 'curl.exe -s -S --max-time 30 -A "SubtitleHub v0.13.0" -H "Api-Key: K" -H "Accept: application/json" -H "Content-Type: application/json" --data-binary "@C:\\u\\b.json" "https://x/y?a=b&c=d" 2>&1', "curl windows")
 
 -- search with a fake runner
 local fake = '{"total_count":3,"data":[{"id":"1","attributes":{"language":"es","release":"Rel A","download_count":10,"files":[{"file_id":11,"file_name":"a"}]}},'
@@ -357,7 +357,7 @@ activate()
 local function plain(t) return (t:gsub("<[^>]+>", "")) end -- skin colors are HTML in labels
 local function find_label(prefix) for _, wd in ipairs(widgets) do if wd.kind == "label" and plain(wd.text):sub(1, #prefix) == prefix then return wd end end end
 eq(plain(find_label("Dedicated").text):find("Obi-Wan Kenobi", 1, true) ~= nil, true, "the dedication to Obi-Wan Kenobi is in the window (default skin)")
-eq(plain(find_label("SubtitleHub V").text), "SubtitleHub V0.12.1 - free and open, no sign-up, no ads", "version shown")
+eq(plain(find_label("SubtitleHub V").text), "SubtitleHub V0.13.0 - free and open, no sign-up, no ads", "version shown")
 local title_input, list_widget
 for _, wd in ipairs(widgets) do
   if wd.kind == "input" and wd.text == "sh-video" then title_input = wd end
@@ -405,6 +405,32 @@ local function keys_of(tb) local k = {}; for key in pairs(tb) do k[#k + 1] = key
 eq(keys_of(SH.TR.es), keys_of(SH.TR.ro), "Spanish and Romanian have the same texts")
 SH.set_ui({ ui = "es" }); eq(SH.T("Settings"), "Ajustes", "es text"); eq(SH.T("Unknown text"), "Unknown text", "unknown text stays English")
 SH.set_ui({ ui = "ro" }); eq(SH.T("Settings"), "Setări", "ro text"); eq(SH.T("Load subtitle"), "Încarcă subtitrarea", "ro load button")
+-- The Subtitle DB
+do
+  local urls = {}
+  local tl2, tnote = SH.ts_search({ query = "Breaking Bad", season = 1, episode = 2 }, { "en", "pt-br" }, function(c)
+    urls[#urls + 1] = c
+    return '{"subtitles":{"total":3,"items":[{"id":11,"language":"pb","format":"srt","release_name":"BB.S01E02","hearing_impaired":true,"ai_transcribed":false},{"id":12,"language":"en","format":"sub"},{"id":"x","language":"en","format":"srt"}]}}'
+  end)
+  eq(#tl2, 1, "tsdb: only numeric ids and srt")
+  eq(tl2[1].lang, "pt-br", "tsdb: language code mapped back")
+  eq(tl2[1].hi, true, "tsdb: hearing impaired")
+  eq(SH.result_label(tl2[1]):sub(1, 3), "TS ", "tsdb: label code")
+  eq(urls[1]:find("S01E02", 1, true) ~= nil and urls[1]:find("lang=en,pb", 1, true) ~= nil and urls[1]:find("type=tv", 1, true) ~= nil, true, "tsdb: search url")
+  local none, nn = SH.ts_search({ query = "x", hash = "abc" }, { "en" }, function() error("no call") end)
+  eq(#none, 0, "tsdb: no hash search")
+  local bad, bnote = SH.ts_search({ query = "x" }, { "en" }, function() return "" end)
+  eq(#bad == 0 and bnote ~= nil, true, "tsdb: empty answer gives a note")
+  local tgt = TMP .. "/ts-test.srt"
+  os.remove(tgt)
+  local msg = SH.ts_download({ id = 11 }, tgt, function(c)
+    local f = io.open(tgt, "wb"); f:write("1\n00:00:01,000 --> 00:00:02,000\nHi\n"); f:close(); return ""
+  end)
+  eq(msg, "Downloaded from The Subtitle DB", "tsdb: download")
+  os.remove(tgt)
+  local m2, e2 = SH.ts_download({ id = "../x" }, tgt, function() return "" end)
+  eq(m2, nil, "tsdb: bad id refused")
+end
 SH.set_ui({ ui = "es" }); eq(SH.T("Test login"), "Probar usuario y contraseña", "es test login"); eq(SH.T("Check for updates now"), "Buscar actualización ahora", "es update button")
 SH.set_ui({ ui = "ro" }); eq(SH.T("Check for updates now"), "Caută actualizare acum", "ro update button")
 SH.set_ui({ ui = "en" }); eq(SH.T("Settings"), "Settings", "en text")

@@ -21,6 +21,10 @@ local yts, ynotes = SH.search_all({ query = "The Matrix", languages = "en" },
   { prefs = { "en" }, sources = { opensubtitles = false, gestdown = false, yts = true } })
 check("YTS-Subs search", yts and #yts > 0, yts and (#yts .. " results") or table.concat(ynotes or {}, " "))
 
+local tsr, tsnotes = SH.search_all({ query = "The Matrix", languages = "en" },
+  { prefs = { "en" }, sources = { opensubtitles = false, gestdown = false, yts = false, tsdb = true } })
+check("The Subtitle DB search", tsr and #tsr > 0, tsr and (#tsr .. " results") or table.concat(tsnotes or {}, " "))
+
 if #failed > 0 then
   local f = io.open(os.getenv("HEALTH_REPORT") or (TMP .. "/health-report.txt"), "w")
   if f then f:write(table.concat(failed, "\n") .. "\n"); f:close() end

@@ -3180,3 +3180,45 @@ Leonardo, publiqué la versión 0.12.0 con los cambios del plugin. CI, Pages y R
 - Publicar en r/VLC y Hacker News sigue parado. Necesito que entres en tus cuentas y que confirmes la frase «I use VLC and got tired of the sources breaking one by one».
 
 Hello there!
+
+## LEONARDO · 2026-11-28T17:00
+
+analiza los 11 sitios que faltan
+
+## CLAUDE · 2026-11-28T17:00
+
+Leonardo, empiezo con los 11 sitios: leo `robots.txt` y la portada de cada uno, con el agente de usuario honesto `SubtitleHub`.
+
+## CLAUDE · 2026-11-28T17:01
+
+Leonardo, thesubtitledb.org tiene una API pública, sin clave y con documentación. Ahora leo sus parámetros, los límites y las condiciones de uso.
+
+## CLAUDE · 2026-11-28T17:03
+
+Leonardo, analicé los 11 sitios con peticiones reales y el agente `SubtitleHub`. Hay 1 candidato claro, 5 sitios con descarga poco clara y 3 que ya no sirven. Los otros 2 tienen poco valor. Lo dejé escrito en `docs/SOURCES.md` y publiqué la versión 0.12.1, solo con la documentación. Release y Pages terminaron bien. El CI seguía en marcha cuando miré.
+
+**Candidato claro: thesubtitledb.org**
+- Tiene una API pública con documentación. Para buscar y descargar no pide clave ni cuenta.
+- Sin clave permite 1.000 descargas por hora. Las búsquedas no tienen límite.
+- Tiene 43 idiomas, con rumano.
+- Probé «The Matrix» en español y «Breaking Bad S01E01» en rumano. Las dos búsquedas dieron resultados. Una descarga real devolvió un SRT válido.
+- No busca por hash del vídeo, solo por nombre.
+- Su `robots.txt` lo permite y su página dice que no aloja archivos.
+
+**Sin integrar por ahora**
+- **subtitrari-noi.ro (rumano):** `robots.txt` lo permite. Una página de detalle muestra un enlace ZIP directo. Su búsqueda va por una llamada AJAX que devolvió una página corta con «matrix». Necesita más análisis.
+- **subs4free.info, subs4series.com, subtitles.gr (griego):** `robots.txt` lo permite y las búsquedas responden. En la página de descarga no encontré el enlace del archivo. Parece ir por script o por una ventana de login.
+- **tvsubs.net y moviesubtitles.org:** sitios viejos. moviesubtitles.org dio un error 500 en una búsqueda. Valen poco.
+- **justsubtitles.com:** web hecha con Next.js. No encontré dirección pública de búsqueda ni de descarga.
+
+**No son fuentes**
+- **english-subtitles.org:** ahora muestra una web de fútbol en directo.
+- **opensubs.app:** es un generador de subtítulos con IA.
+- **subdl.net:** ahora es «SubDL AI». No volví a probar su API. Antes pedía clave.
+
+**Siguiente paso**
+- Añadir thesubtitledb.org como cuarta fuente, con código `TS` y su casilla en Ajustes. Subiría la versión a 0.13.0.
+- Una duda legal: el sitio ofrece subtítulos de terceros, como YTS-Subs. Tiene un enlace «Report a rights issue» y su API es pública. Si los dueños se oponen, quitamos la fuente.
+- ¿La añado?
+
+Hello there!
