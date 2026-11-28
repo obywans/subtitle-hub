@@ -2,7 +2,9 @@
 
 Works with VLC 3.0.x. VLC 4 is not tested. Version shown at the bottom of the window.
 
-It does what VLSub does: search by video hash or by name, pick a result, download, and the subtitle loads in VLC. No web page is needed for that.
+It does what VLSub OpenSubtitles.com does, with more than one source in the same list: search by video hash (it falls back to the name) or by name, pick a result, download, and the subtitle loads in VLC. No web page is needed for that.
+
+Sources: OpenSubtitles.com and Gestdown (Addic7ed, TV series, no account). See [SOURCES.md](SOURCES.md).
 
 ## Install
 
@@ -41,9 +43,11 @@ The extension needs `curl`. Windows 10 and 11 have `curl.exe` in System32. To ch
 
 1. Play a local video.
 2. Open the extension (see "Where to find it in VLC").
-3. Choose the language. Click **Search by hash** (exact match for this file) or **Search by name** (title, season and episode are filled from the file name).
-4. Pick a result in the list. A star means an exact hash match.
+3. Choose up to three languages (the first has priority; the system language is the first choice on a new install). Click **Search by hash** (exact match for this file) or **Search by name** (title, season and episode are filled from the file name).
+4. Pick a result in the list. It shows the source (OS or GD) and marks: `*` exact hash match, `T` trusted, `HD`, `HI` hearing impaired, `AI` or `MT` machine translated, download count and rating. If the hash finds nothing, the extension searches by name. **Search by name** asks GuessIt (an OpenSubtitles tool) for title, season and episode when you did not edit them.
 5. Click **Download selected**. The file is saved next to the video as `<video>.<language>.srt` and loads at once. An existing file is never replaced: the new one gets a number (`.2.srt`).
+
+**Settings** (button in the window): your OpenSubtitles.com user and password (optional, raises the quota), your own API key (optional), download behavior ("Save and load", "Load only", "Save only"), language code in the file name, remove tags, and which sources to use. The password is stored as plain text in `subtitle-hub.conf` (private file on macOS and Linux).
 
 More buttons:
 

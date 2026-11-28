@@ -7,6 +7,8 @@
 - [ ] Test "Save next to the video" in a Chromium browser with a real folder. Not tested.
 - [x] OpenSubtitles search and download tested with a real key through curl on macOS (2026-11-28).
 - [x] macOS test in a real VLC 3.0.24 window: dialog, search by name, download, auto-load (2026-11-28).
+- [ ] More sources (see docs/SOURCES.md): SubDL (key and unzip), Podnapisi, YIFY, others. Check terms first.
+- [ ] Verify the Gestdown language names other than English and Spanish.
 - [ ] Windows 11 test of the new extension (curl, dialog, list, download).
 - [ ] Search by hash inside a real VLC window.
 - [ ] Old item, now partly done: Test OpenSubtitles search and download with a real key. A browser request without a valid key gets a readable 403 (CORS works, tested in Brave 2026-11-28, with and without the `X-User-Agent` header). Quota and terms are not checked.

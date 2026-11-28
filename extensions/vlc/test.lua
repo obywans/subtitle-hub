@@ -65,9 +65,9 @@ eq(SH.search_url({ query = "The Matrix", languages = "en", season = 1, episode =
    "https://api.opensubtitles.com/api/v1/subtitles?episode_number=2&languages=en&query=the+matrix&season_number=1", "search_url sorted")
 eq(SH.search_url({ hash = "ABCDEF0123456789", languages = "pt-br" }), "https://api.opensubtitles.com/api/v1/subtitles?languages=pt-br&moviehash=abcdef0123456789", "search_url hash")
 local cmd = SH.curl_cmd("darwin", { url = "https://x/y?a=b&c=d", key = "K", out_file = "/t/it's.srt", follow = true })
-eq(cmd, "curl -s -S --max-time 30 -A 'SubtitleHub v0.2.1' -H 'Api-Key: K' -H 'Accept: application/json' --create-dirs -o '/t/it'\\''s.srt' -L 'https://x/y?a=b&c=d' 2>&1", "curl mac")
+eq(cmd, "curl -s -S --max-time 30 -A 'SubtitleHub v0.4.0' -H 'Api-Key: K' -H 'Accept: application/json' --create-dirs -o '/t/it'\\''s.srt' -L 'https://x/y?a=b&c=d' 2>&1", "curl mac")
 cmd = SH.curl_cmd("windows", { url = "https://x/y?a=b&c=d", key = "K", body_file = "C:\\u\\b.json" })
-eq(cmd, 'curl.exe -s -S --max-time 30 -A "SubtitleHub v0.2.1" -H "Api-Key: K" -H "Accept: application/json" -H "Content-Type: application/json" --data-binary "@C:\\u\\b.json" "https://x/y?a=b&c=d" 2>&1', "curl windows")
+eq(cmd, 'curl.exe -s -S --max-time 30 -A "SubtitleHub v0.4.0" -H "Api-Key: K" -H "Accept: application/json" -H "Content-Type: application/json" --data-binary "@C:\\u\\b.json" "https://x/y?a=b&c=d" 2>&1', "curl windows")
 
 -- search with a fake runner
 local fake = '{"total_count":3,"data":[{"id":"1","attributes":{"language":"es","release":"Rel A","download_count":10,"files":[{"file_id":11,"file_name":"a"}]}},'
@@ -75,7 +75,7 @@ local fake = '{"total_count":3,"data":[{"id":"1","attributes":{"language":"es","
   .. '{"id":"3","attributes":{"language":"en","release":"Rel C","download_count":99,"files":[{"file_id":33,"file_name":"c"}]}}]}'
 local list = SH.search({ query = "x", languages = "es" }, "K", function() return fake end)
 eq(#list, 3, "search n"); eq(list[1].file_id, 22, "hash match first"); eq(list[2].file_id, 33, "then downloads"); eq(list[3].file_id, 11, "last")
-eq(SH.result_label(list[1]), "* [es] Rel B  (5 dl)", "label")
+eq(SH.result_label(list[1]), "OS * [es] Rel B  (5 dl)", "label")
 local none, err = SH.search({ query = "x" }, "K", function() return "" end)
 eq(none, nil, "search no answer"); eq(err ~= nil, true, "search no answer message")
 none, err = SH.search({ query = "x" }, "K", function() return '{"message":"Invalid API key"}' end)
@@ -83,9 +83,94 @@ eq(err, "Invalid API key", "api message")
 none, err = SH.search({ query = "x" }, "K", function() return "curl: (6) Could not resolve host" end)
 eq(err:find("Unexpected answer") ~= nil, true, "curl error shown")
 
+-- JSON output, locale, language priority
+eq(SH.json_str('a"b\\c' .. "\n"), '"a\\"b\\\\c\\n"', "json_str")
+eq(SH.locale_lang(function(k) return k == "LANG" and "es_ES.UTF-8" or nil end), "es", "locale es")
+eq(SH.locale_lang(function(k) return k == "LANG" and "pt_BR.UTF-8" or nil end), "pt-br", "locale pt-br")
+eq(SH.locale_lang(function(k) return k == "LC_ALL" and "xx_XX" or nil end), nil, "locale unknown")
+eq(SH.locale_lang(function() return nil end), nil, "locale none")
+local pl = SH.pref_list({ lang = "es", lang2 = "en", lang3 = "es" })
+eq(#pl, 2, "pref list no repeats"); eq(pl[1], "es", "pref 1"); eq(pl[2], "en", "pref 2")
+local ranked = SH.search({ query = "x" }, "K", function() return '{"data":[{"id":"1","attributes":{"language":"en","release":"E","download_count":999,"files":[{"file_id":1}]}},{"id":"2","attributes":{"language":"es","release":"S","download_count":1,"files":[{"file_id":2}]}}]}' end, { "es", "en" })
+eq(ranked[1].file_id, 2, "language priority beats downloads")
+
+-- quality marks in the label
+local q = SH.search({ query = "x" }, "K", function() return '{"data":[{"id":"1","attributes":{"language":"es","release":"Rel","download_count":3,"from_trusted":true,"hd":true,"hearing_impaired":true,"ai_translated":true,"machine_translated":true,"ratings":8.25,"moviehash_match":true,"files":[{"file_id":1}]}}]}' end)
+eq(SH.result_label(q[1]), "OS * T HD HI AI MT [es] Rel  (3 dl, 8.2/10)", "label marks")
+
+-- login and token
+local lcmd
+local ok = SH.login("user", 'pa"ss', "K", TMP .. "/sh-login.json", function(c) lcmd = c; return '{"token":"TOK","base_url":"vip-api.opensubtitles.com"}' end)
+eq(ok, true, "login ok"); eq(SH.session.token, "TOK", "token kept"); eq(SH.session.base, "https://vip-api.opensubtitles.com/api/v1", "vip base")
+eq(SH.curl_cmd("darwin", { url = "u", token = "TOK" }):find("Authorization: Bearer TOK", 1, true) ~= nil, true, "bearer header")
+local bad, why = SH.login("u", "p", "K", TMP .. "/sh-login.json", function() return '{"message":"Error, invalid username/password"}' end)
+eq(bad, nil, "login fail"); eq(why, "Error, invalid username/password", "login message")
+SH.session.token = nil; SH.session.base = "https://api.opensubtitles.com/api/v1"
+
+-- GuessIt
+local g = SH.guessit("The.Show.S02E05.mkv", "K", function(c) eq(c:find("utilities/guessit?filename=The.Show.S02E05.mkv", 1, true) ~= nil, true, "guessit url"); return '{"title":"The Show","season":2,"episode":5,"year":2020}' end)
+eq(g.title, "The Show", "guessit title"); eq(g.season, 2, "guessit season"); eq(g.episode, 5, "guessit episode")
+eq(SH.guessit("x.mkv", "K", function() return "" end), nil, "guessit offline")
+
+-- remove tags
+local tf = TMP .. "/sh-tags.srt"
+local tfh = io.open(tf, "wb"); tfh:write("1\n00:00:01,000 --> 00:00:02,000\n<i>Hi</i> {\\an8}there\n"); tfh:close()
+eq(SH.clean_tags(tf), true, "clean_tags ok")
+tfh = io.open(tf, "rb"); local cleaned = tfh:read("*a"); tfh:close(); os.remove(tf)
+eq(cleaned, "1\n00:00:01,000 --> 00:00:02,000\nHi there\n", "tags removed")
+
+-- Gestdown (TV series, no account)
+local gd_calls = {}
+local function gd_runner(c)
+  gd_calls[#gd_calls + 1] = c
+  if c:find("/shows/search/", 1, true) then return '{"shows":[{"id":"S1","name":"The Office (UK)"},{"id":"S2","name":"The Office (US)"}]}' end
+  if c:find("/subtitles/get/S1/1/2/Spanish", 1, true) then
+    return '{"matchingSubtitles":[{"subtitleId":"X1","version":"720p-CtrlHD","hearingImpaired":false,"hd":true,"corrected":true,"downloadCount":50,"downloadUri":"/subtitles/download/X1"}]}'
+  end
+  if c:find("/subtitles/get/", 1, true) then return "Too Many Requests" end
+  return ""
+end
+local gl, gnote = SH.gd_search({ query = "The Office (UK)", season = 1, episode = 2 }, { "es", "en", "es" }, gd_runner)
+eq(#gl, 1, "gd results"); eq(gl[1].provider, "gestdown", "gd provider"); eq(gl[1].lang, "es", "gd lang code"); eq(gl[1].hd, true, "gd hd"); eq(gl[1].trusted, true, "gd corrected is trusted")
+eq(gnote, "Gestdown: Too Many Requests", "gd rate limit note")
+eq(SH.result_label(gl[1]), "GD T HD [es] 720p-CtrlHD  (50 dl)", "gd label")
+local variant_urls = {}
+local vs = SH.gd_search({ query = "The Office UK", season = 1, episode = 2 }, { "es" }, function(c)
+  variant_urls[#variant_urls + 1] = c
+  if c:find("/shows/search/The%%20Office%%20%%28UK%%29") or c:find("/shows/search/The%%20Office%%20%%28UK%%29", 1, true) then return '{"shows":[{"id":"S1","name":"The Office (UK)"}]}' end
+  if c:find("/subtitles/get/S1/1/2/Spanish", 1, true) then return '{"matchingSubtitles":[{"subtitleId":"Y","version":"v","downloadUri":"/subtitles/download/Y"}]}' end
+  return "Couldn't find show"
+end)
+eq(#vs, 1, "gd finds The Office (UK) from The Office UK"); eq(#variant_urls >= 3, true, "gd tried the plain title first")
+local no_s, no_note = SH.gd_search({ query = "Movie" }, { "es" }, gd_runner)
+eq(#no_s, 0, "gd needs episode"); eq(no_note, "Gestdown needs title, season and episode.", "gd needs episode note")
+local gtarget = TMP .. "/sh-gd.srt"
+os.remove(gtarget)
+local gmsg = SH.download(gl[1], gtarget, nil, TMP .. "/x.json", function(c)
+  eq(c:find("https://api.gestdown.info/subtitles/download/X1", 1, true) ~= nil, true, "gd download url")
+  local out = io.open(gtarget, "wb"); out:write("1\n00:00:01,000 --> 00:00:02,000\nHola\n"); out:close(); return ""
+end)
+eq(gmsg, "Downloaded from Gestdown (Addic7ed)", "gd download ok")
+os.remove(gtarget)
+local gbad = SH.download(gl[1], gtarget, nil, TMP .. "/x.json", function() local out = io.open(gtarget, "wb"); out:write("Too Many Requests"); out:close(); return "" end)
+eq(gbad, nil, "gd limit page rejected"); eq(io.open(gtarget, "rb"), nil, "gd bad file removed")
+
+-- one list from several sources
+local both_runner = function(c)
+  if c:find("api.gestdown.info", 1, true) then return gd_runner(c) end
+  return '{"data":[{"id":"1","attributes":{"language":"es","release":"OS Rel","download_count":5,"files":[{"file_id":1}]}}]}'
+end
+local all, notes = SH.search_all({ query = "The Office (UK)", season = 1, episode = 2, languages = "es,en" }, { prefs = { "es", "en" }, runner = both_runner })
+eq(#all, 2, "both sources"); eq(all[1].provider, "gestdown", "more downloads first (50 > 5)"); eq(all[2].provider, "opensubtitles", "os second")
+local only_os = SH.search_all({ query = "x", season = 1, episode = 2 }, { prefs = { "es" }, runner = both_runner, sources = { opensubtitles = true, gestdown = false } })
+eq(#only_os, 1, "gestdown off")
+local hash_only = SH.search_all({ hash = "ab", languages = "es" }, { prefs = { "es" }, runner = function(c) if c:find("gestdown", 1, true) then error("gestdown must not run for hash") end return both_runner(c) end })
+eq(#hash_only, 1, "hash search skips gestdown")
+
 -- target name never replaces a file
 eq(SH.target_name("/v/Movie.mkv", "es", function() return false end), "/v/Movie.es.srt", "target new")
 eq(SH.target_name("/v/Movie.mkv", "es", function(p) return p == "/v/Movie.es.srt" end), "/v/Movie.es.2.srt", "target exists")
+eq(SH.target_name("/v/Movie.mkv", "es", function() return false end, false), "/v/Movie.srt", "target without language code")
 
 -- download with a fake runner: first call returns the link, second writes the file
 local calls = {}
@@ -133,14 +218,21 @@ vlc.dialog = function()
   function dlg:add_list() return widget("list") end
   function dlg:add_button(label, fn) buttons[label] = fn end
   function dlg:update() end
+  function dlg:delete() end
   return dlg
 end
 vlc.input.item = function() return { uri = function() return "file://" .. video end, name = function() return "sh-video.mkv" end } end
 vlc.input.add_subtitle = function(p) added[#added + 1] = p end
 vlc.deactivate = function() end
+os.remove(TMP .. "/subtitle-hub.conf")
+do -- the video exists with 200000 bytes, so the hash works
+  local vf = assert(io.open(video, "wb"))
+  for i = 0, 199999 do vf:write(string.char((i * 7 + 3) % 256)) end
+  vf:close()
+end
 activate()
 local function find_label(prefix) for _, wd in ipairs(widgets) do if wd.kind == "label" and wd.text:sub(1, #prefix) == prefix then return wd end end end
-eq(find_label("Subtitle Hub v").text, "Subtitle Hub v0.2.1", "version shown")
+eq(find_label("Subtitle Hub v").text, "Subtitle Hub v0.4.0 - free and open, no sign-up, no ads", "version shown")
 local title_input, list_widget
 for _, wd in ipairs(widgets) do
   if wd.kind == "input" and wd.text == "sh-video" then title_input = wd end
@@ -158,9 +250,28 @@ SH.run = function(c)
   if name then local out = io.open(name, "wb"); out:write("1\n00:00:01,000 --> 00:00:02,000\nHi\n"); out:close() end
   return ""
 end
+-- hash search finds nothing, so the extension falls back to the name
+local hash_seen, name_seen = false, false
+SH.run = function(c)
+  if c:find("moviehash=60a0df1f5fa2cd40", 1, true) then hash_seen = true; return '{"total_count":0,"data":[]}' end
+  if c:find("guessit", 1, true) then return "" end
+  name_seen = true
+  return fake
+end
+buttons["Search by hash"]()
+eq(hash_seen, true, "hash search ran"); eq(name_seen, true, "fell back to name search"); eq(#list_widget.items, 3, "fallback results shown")
+list_widget.sel = { [1] = "x" }
+SH.run = function(c)
+  if c:find("data-binary", 1, true) then return '{"link":"https://dl/x.srt","remaining":97}' end
+  local name = c:match("%-o '([^']+)'")
+  if name then local out = io.open(name, "wb"); out:write("1\n00:00:01,000 --> 00:00:02,000\nHi\n"); out:close() end
+  return ""
+end
 buttons["Download selected"]()
-eq(added[1], TMP .. "/sh-video.es.srt", "subtitle loaded in VLC")
-os.remove(TMP .. "/sh-video.es.srt")
+eq(added[1], TMP .. "/sh-video.en.srt", "subtitle loaded in VLC (first language wins)")
+os.remove(TMP .. "/sh-video.en.srt")
+os.remove(TMP .. "/subtitle-hub.conf")
+os.remove(video)
 SH.run = real_run
 
 -- hash: 200000 bytes, byte i = (i*7+3) % 256. Expected value from an independent BigInt script in Node.

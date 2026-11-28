@@ -1,0 +1,33 @@
+name: Weekly source check
+on:
+  schedule:
+    - cron: "0 7 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo apt-get install -y lua5.1
+      - name: Search each source
+        id: health
+        env:
+          HEALTH_REPORT: ${{ runner.temp }}/health-report.txt
+        run: lua5.1 extensions/vlc/health_check.lua
+      - name: Open an issue if a source failed
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPORT: ${{ runner.temp }}/health-report.txt
+        run: |
+          {
+            echo "A source did not answer in the weekly check."
+            echo
+            cat "$REPORT" 2>/dev/null
+            echo
+            echo "Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          } > "$RUNNER_TEMP/body.md"
+          gh issue create --title "Weekly check failed ($(date +%F))" --body-file "$RUNNER_TEMP/body.md"

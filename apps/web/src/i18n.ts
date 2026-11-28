@@ -47,7 +47,7 @@ const en = {
   myMemoryOk: "I agree to send subtitle text to MyMemory (online, daily quota).",
   email: "Email for MyMemory (raises the quota, optional)",
   settingsSaved: "Settings saved.",
-  footer: "Free and open source. No ads. No tracking. No accounts.",
+  footer: "Free and open. Nobody has to sign up anywhere, and nobody has to pay for a free service. No ads. We do not seek credit or a name: every source keeps its own credit.",
 };
 export type Key = keyof typeof en;
 
@@ -95,7 +95,7 @@ const es: Record<Key, string> = {
   myMemoryOk: "Acepto enviar el texto de los subtítulos a MyMemory (en línea, con cuota diaria).",
   email: "Correo para MyMemory (sube la cuota, opcional)",
   settingsSaved: "Ajustes guardados.",
-  footer: "Libre y de código abierto. Sin anuncios. Sin rastreo. Sin cuentas.",
+  footer: "Libre y gratuito. Nadie tiene que registrarse en ningún sitio ni pagar por un servicio gratuito. Sin publicidad. No buscamos mérito ni nombre: cada fuente conserva el suyo.",
 };
 
 const dict = { en, es } as Record<Lang, Record<Key, string>>;

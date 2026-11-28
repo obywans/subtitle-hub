@@ -1,5 +1,9 @@
 # Third-party notices
 
+Free and open. Nobody has to sign up anywhere, and nobody has to pay for a free service. No ads. We do not seek credit or a name: every source keeps its own credit.
+
+The sources we use and the work we learn from:
+
 | Part | Source | License |
 |---|---|---|
 | Translation engine (WebAssembly) | @browsermt/bergamot-translator | MPL-2.0 |

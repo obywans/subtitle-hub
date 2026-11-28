@@ -1,5 +1,7 @@
 # Subtitle Hub
 
+> **Free and open. Nobody has to sign up anywhere, and nobody has to pay for a free service. No ads. We do not seek credit or a name: every source keeps its own credit.**
+
 Free tools for subtitles. Translate, edit and convert subtitle files in your browser. Your files stay on your device.
 
 Spanish: [README.es.md](README.es.md)
@@ -8,7 +10,7 @@ Spanish: [README.es.md](README.es.md)
 
 - **Web app** (GitHub Pages, no server): drag and drop many files, convert between SRT, VTT, ASS, SSA, SUB (MicroDVD) and SBV, translate whole seasons, download one by one or as ZIP, edit with undo and redo, find and replace, shift and re-sync, split and merge, check overlaps, preview on a local video.
 - **Translation on your device:** Bergamot (the engine of Firefox Translations) runs in WebAssembly. No API key. No cost. Only the model files download, once.
-- **VLC extension (VLC 3):** works like VLSub. Search by hash or name, download and load subtitles from OpenSubtitles inside VLC. A button opens the web app to translate on your device.
+- **VLC extension (VLC 3):** works like VLSub OpenSubtitles.com, with several sources in one list (OpenSubtitles.com, Gestdown). Search by hash or name, download and load subtitles inside VLC. A button opens the web app to translate on your device. See [docs/SOURCES.md](docs/SOURCES.md).
 - **Shared engine:** one TypeScript library (`packages/core`) reads and writes all formats.
 
 ## Free, and what free means here
@@ -62,6 +64,14 @@ Then quit VLC and open it again. On macOS: menu VLC, Extensions. On Windows: Vie
 - [Privacy](docs/privacy.md)
 - [Tasks and known problems](docs/TASKS.md)
 - [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [Notices](NOTICE.md)
+
+## Idea
+
+One free place for subtitles, like a torrent of free sources. Each week we look for new free sources, add the ones that work, release a new version, and test old and new versions for bugs. Anyone can help. Anyone can use their own account or key for a source. Nobody has to.
+
+Credits: every source keeps its own name and credit (OpenSubtitles.com, Gestdown and Addic7ed, the Bergamot project and Mozilla, and VLSub as the model for the VLC extension). This project does not claim their work.
+
+Weekly routine: [docs/WEEKLY.md](docs/WEEKLY.md).
 
 ## License
 

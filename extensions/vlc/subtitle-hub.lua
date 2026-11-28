@@ -1,8 +1,9 @@
 --[[
 Subtitle Hub for VLC 3.x  (search, download and load subtitles from OpenSubtitles.com)
 
-Works like the VLSub extensions: search by video hash or by name, pick a result, download it,
-and it loads in VLC. Network calls use "curl" (Windows 10/11, macOS and most Linux have it),
+Works like VLSub for OpenSubtitles.com, with several sources in one list: OpenSubtitles.com and Gestdown
+(Addic7ed, TV series, no account). Search by video hash (with fallback to the name) or by name (GuessIt),
+up to three preferred languages, quality marks, optional login, download behaviors. Network calls use "curl" (Windows 10/11, macOS and most Linux have it),
 because VLC 3 Lua cannot send HTTPS requests with headers.
 Translation: the button "Translate in Subtitle Hub" opens the web app (local translation).
 
@@ -10,7 +11,7 @@ License: MPL-2.0. Lua 5.1 to 5.5. VLC 4 is not tested.
 Install: see docs/vlc.md. Rule for this file: the top level only defines things. It reads no global.
 --]]
 
-local VERSION = "0.2.1"
+local VERSION = "0.4.0"
 -- Public key of the project owner (anonymous use is allowed on it, daily quota shared by all users).
 -- You can replace it in subtitle-hub.conf with a line: apikey=YOUR_KEY
 local DEFAULT_KEY = "TdJ4T4soAhlw9QhT8vjYP3z9J2l0RLIO"
@@ -101,6 +102,27 @@ function SH.guess(name)
 end
 
 -- JSON ---------------------------------------------------------------------------------------
+
+-- Quote a string for JSON output.
+function SH.json_str(s)
+  return '"' .. (tostring(s):gsub('[%c"\\]', function(c)
+    local m = { ['"'] = '\\"', ["\\"] = "\\\\", ["\n"] = "\\n", ["\r"] = "\\r", ["\t"] = "\\t" }
+    return m[c] or string.format("\\u%04x", c:byte())
+  end)) .. '"'
+end
+
+-- "es_ES.UTF-8" -> "es", "pt_BR" -> "pt-br". Returns nil if the language is not in the list.
+function SH.locale_lang(getenv)
+  local raw = getenv("LC_ALL") or getenv("LC_MESSAGES") or getenv("LANG") or ""
+  local lang, country = raw:match("^(%a%a)[_%-]?(%a*)")
+  if not lang then return nil end
+  lang, country = lang:lower(), country:lower()
+  local full = lang .. "-" .. country
+  for _, l in ipairs(LANGS) do if l[1] == full then return full end end
+  for _, l in ipairs(LANGS) do if l[1] == lang then return lang end end
+  return nil
+end
+
 
 local function utf8_char(cp)
   if cp < 0x80 then return string.char(cp) end
@@ -250,6 +272,7 @@ function SH.curl_cmd(os_name, o)
   local q = function(s) return SH.q(s, os_name) end
   local a = { os_name == "windows" and "curl.exe" or "curl", "-s", "-S", "--max-time", tostring(o.timeout or 30), "-A", q(USER_AGENT) }
   if o.key then a[#a + 1] = "-H"; a[#a + 1] = q("Api-Key: " .. o.key) end
+  if o.token then a[#a + 1] = "-H"; a[#a + 1] = q("Authorization: Bearer " .. o.token) end
   a[#a + 1] = "-H"; a[#a + 1] = q("Accept: application/json")
   if o.body_file then
     a[#a + 1] = "-H"; a[#a + 1] = q("Content-Type: application/json")
@@ -273,6 +296,9 @@ end
 
 -- API ----------------------------------------------------------------------------------------
 
+local session = { base = API, token = nil }
+SH.session = session
+
 -- Canonical search URL: parameters in alphabetical order, lower case, spaces as "+". Other forms get HTTP 301.
 function SH.search_url(p)
   local items = {}
@@ -285,7 +311,7 @@ function SH.search_url(p)
   table.sort(items, function(a, b) return a[1] < b[1] end)
   local parts = {}
   for _, kv in ipairs(items) do parts[#parts + 1] = kv[1] .. "=" .. SH.query_encode(kv[2]) end
-  return API .. "/subtitles" .. (#parts > 0 and ("?" .. table.concat(parts, "&")) or "")
+  return session.base .. "/subtitles" .. (#parts > 0 and ("?" .. table.concat(parts, "&")) or "")
 end
 
 local function api_error(out)
@@ -295,11 +321,11 @@ local function api_error(out)
 end
 
 -- Search. Returns a list of { id, lang, release, file_id, file_name, downloads, hash_match } or nil, message.
-function SH.search(p, key, runner)
+function SH.search(p, key, runner, prefs)
   key = key or DEFAULT_KEY
   runner = runner or SH.run
   local os_name = SH.os_name()
-  local out = runner(SH.curl_cmd(os_name, { url = SH.search_url(p), key = key }), os_name)
+  local out = runner(SH.curl_cmd(os_name, { url = SH.search_url(p), key = key, token = session.token }), os_name)
   if not out or out == "" then return nil, "No answer. Is curl installed and are you online?" end
   local ok, j = pcall(SH.json_decode, out)
   if not ok or type(j) ~= "table" or type(j.data) ~= "table" then return nil, api_error(out) end
@@ -307,38 +333,101 @@ function SH.search(p, key, runner)
   for _, d in ipairs(j.data) do
     local a = d.attributes or {}
     for _, f in ipairs(a.files or {}) do
-      list[#list + 1] = { id = d.id, lang = a.language or "?", release = a.release or "", file_id = f.file_id, file_name = f.file_name or "",
-        downloads = a.download_count or 0, hash_match = a.moviehash_match and true or false }
+      list[#list + 1] = { provider = "opensubtitles", id = d.id, lang = a.language or "?", release = a.release or "", file_id = f.file_id, file_name = f.file_name or "",
+        downloads = a.download_count or 0, hash_match = a.moviehash_match and true or false,
+        trusted = a.from_trusted and true or false, hd = a.hd and true or false, hi = a.hearing_impaired and true or false,
+        ai = a.ai_translated and true or false, machine = a.machine_translated and true or false,
+        rating = tonumber(a.ratings) or 0 }
     end
   end
+  -- Order: language priority first, then exact hash match, then downloads.
+  local rank = {}
+  for i, code in ipairs(prefs or {}) do rank[code] = rank[code] or i end
+  local function r(x) return rank[tostring(x.lang):lower()] or 99 end
   table.sort(list, function(x, y)
+    if r(x) ~= r(y) then return r(x) < r(y) end
     if x.hash_match ~= y.hash_match then return x.hash_match end
     return x.downloads > y.downloads
   end)
   return list
 end
 
+-- Log in to get a token (higher download quota). Returns true, or nil and a message.
+function SH.login(user, pass, key, body_file, runner)
+  runner = runner or SH.run
+  key = key or DEFAULT_KEY
+  local os_name = SH.os_name()
+  local bf = io.open(body_file, "wb")
+  if not bf then return nil, "Cannot write " .. body_file end
+  bf:write('{"username":' .. SH.json_str(user) .. ',"password":' .. SH.json_str(pass) .. "}")
+  bf:close()
+  local out = runner(SH.curl_cmd(os_name, { url = API .. "/login", key = key, body_file = body_file }), os_name)
+  os.remove(body_file)
+  if not out or out == "" then return nil, "No answer. Is curl installed and are you online?" end
+  local ok, j = pcall(SH.json_decode, out)
+  if not ok or type(j) ~= "table" or not j.token then return nil, api_error(out) end
+  session.token = j.token
+  if j.base_url and j.base_url:match("^[%w%.%-]+$") then session.base = "https://" .. j.base_url .. "/api/v1" end
+  return true
+end
+
+-- GuessIt (OpenSubtitles utility): title, year, season, episode from a file name. Returns a table or nil.
+function SH.guessit(filename, key, runner)
+  runner = runner or SH.run
+  local os_name = SH.os_name()
+  local url = API .. "/utilities/guessit?filename=" .. SH.query_encode(filename)
+  local out = runner(SH.curl_cmd(os_name, { url = url, key = key or DEFAULT_KEY }), os_name)
+  if not out or out == "" then return nil end
+  local ok, j = pcall(SH.json_decode, out)
+  if not ok or type(j) ~= "table" or not j.title then return nil end
+  return { title = tostring(j.title), year = tonumber(j.year), season = tonumber(j.season), episode = tonumber(j.episode) }
+end
+
+-- Remove formatting tags (<i>, {\an8}) from a subtitle file.
+function SH.clean_tags(path)
+  local f = io.open(path, "rb")
+  if not f then return false end
+  local text = f:read("*a")
+  f:close()
+  text = text:gsub("<[^>]*>", ""):gsub("{\\[^}]*}", "")
+  f = io.open(path, "wb")
+  if not f then return false end
+  f:write(text)
+  f:close()
+  return true
+end
+
 function SH.result_label(r)
   local rel = r.release ~= "" and r.release or r.file_name
-  if #rel > 70 then rel = rel:sub(1, 67) .. "..." end
-  return string.format("%s[%s] %s  (%d dl)", r.hash_match and "* " or "", r.lang, rel, r.downloads)
+  if #rel > 60 then rel = rel:sub(1, 57) .. "..." end
+  local marks = {}
+  if r.hash_match then marks[#marks + 1] = "*" end
+  if r.trusted then marks[#marks + 1] = "T" end
+  if r.hd then marks[#marks + 1] = "HD" end
+  if r.hi then marks[#marks + 1] = "HI" end
+  if r.ai then marks[#marks + 1] = "AI" end
+  if r.machine then marks[#marks + 1] = "MT" end
+  local rating = (r.rating or 0) > 0 and string.format(", %.1f/10", r.rating) or ""
+  local src = r.provider == "gestdown" and "GD" or "OS"
+  return string.format("%s %s[%s] %s  (%d dl%s)", src, #marks > 0 and (table.concat(marks, " ") .. " ") or "", r.lang, rel, r.downloads, rating)
 end
 
 -- Name for the saved file: <video>.<lang>.srt. An existing file is never replaced: a number is added.
-function SH.target_name(video_path, lang, exists)
+function SH.target_name(video_path, lang, exists, langext)
   local dir, file = SH.split_path(video_path)
   local base = SH.strip_ext(file)
-  local cand = SH.join(dir, base .. "." .. lang .. ".srt")
+  local stem = (langext == false) and base or (base .. "." .. lang)
+  local cand = SH.join(dir, stem .. ".srt")
   local n = 2
   while exists(cand) and n < 100 do
-    cand = SH.join(dir, base .. "." .. lang .. "." .. n .. ".srt")
+    cand = SH.join(dir, stem .. "." .. n .. ".srt")
     n = n + 1
   end
   return cand
 end
 
 -- Download one result to target_path. Returns remaining quota text on success, or nil, message.
-function SH.download(r, target_path, key, body_file, runner)
+function SH.os_download(r, target_path, key, body_file, runner)
   key = key or DEFAULT_KEY
   runner = runner or SH.run
   local os_name = SH.os_name()
@@ -346,7 +435,7 @@ function SH.download(r, target_path, key, body_file, runner)
   if not bf then return nil, "Cannot write " .. body_file end
   bf:write('{"file_id":' .. tostring(math.floor(r.file_id)) .. ',"sub_format":"srt"}')
   bf:close()
-  local out = runner(SH.curl_cmd(os_name, { url = API .. "/download", key = key, body_file = body_file }), os_name)
+  local out = runner(SH.curl_cmd(os_name, { url = session.base .. "/download", key = key, token = session.token, body_file = body_file }), os_name)
   os.remove(body_file)
   if not out or out == "" then return nil, "No answer. Is curl installed and are you online?" end
   local ok, j = pcall(SH.json_decode, out)
@@ -358,6 +447,113 @@ function SH.download(r, target_path, key, body_file, runner)
   f:close()
   if #head == 0 or head:sub(1, 1) == "{" then os.remove(target_path); return nil, "The server did not send a subtitle file." end
   return j.remaining and ("Quota left today: " .. tostring(j.remaining)) or "Downloaded"
+end
+
+-- Gestdown: free, no account, TV series only (subtitles of Addic7ed). Language names are English names. ------------
+local GD = "https://api.gestdown.info"
+local GD_LANG = {
+  ["en"] = "English", ["es"] = "Spanish", ["fr"] = "French", ["de"] = "German", ["it"] = "Italian", ["pt-pt"] = "Portuguese",
+  ["pt-br"] = "Portuguese (Brazilian)", ["ro"] = "Romanian", ["ru"] = "Russian", ["nl"] = "Dutch", ["pl"] = "Polish",
+  ["tr"] = "Turkish", ["ar"] = "Arabic", ["zh-cn"] = "Chinese (Simplified)", ["ja"] = "Japanese", ["ko"] = "Korean",
+  ["sv"] = "Swedish", ["el"] = "Greek", ["he"] = "Hebrew", ["hu"] = "Hungarian", ["cs"] = "Czech", ["uk"] = "Ukrainian", ["bg"] = "Bulgarian",
+}
+SH.GD_LANG = GD_LANG
+
+local function norm_title(s) return (s or ""):lower():gsub("[^%w]+", " "):gsub("^%s+", ""):gsub("%s+$", "") end
+
+-- Search by show name, season and episode. Returns a list (maybe empty) and a note, or nil and a message.
+function SH.gd_search(p, prefs, runner)
+  runner = runner or SH.run
+  local os_name = SH.os_name()
+  if not p.query or p.query == "" or not p.season or not p.episode then return {}, "Gestdown needs title, season and episode." end
+  -- File names say "The Office US", Gestdown says "The Office (US)". Try the title, then the title with the
+  -- country in brackets, then the title without its last word.
+  local candidates = { p.query }
+  local with_country = p.query:gsub("%s+(%u%u)$", " (%1)")
+  if with_country ~= p.query then candidates[#candidates + 1] = with_country end
+  local shorter = p.query:match("^(.+)%s+%S+$")
+  if shorter then candidates[#candidates + 1] = shorter end
+  local show, last_note
+  for _, name in ipairs(candidates) do
+    local out = runner(SH.curl_cmd(os_name, { url = GD .. "/shows/search/" .. SH.url_encode(name) }), os_name)
+    if not out or out == "" then return nil, "Gestdown: no answer." end
+    local ok, j = pcall(SH.json_decode, out)
+    if ok and type(j) == "table" and type(j.shows) == "table" and #j.shows > 0 then
+      for _, s in ipairs(j.shows) do if norm_title(s.name) == norm_title(name) then show = s; break end end
+      show = show or j.shows[1]
+      break
+    end
+    last_note = "Gestdown: " .. SH.trim(out):sub(1, 80)
+  end
+  if not show then return {}, last_note or "Gestdown: show not found." end
+  local list, note, seen = {}, nil, {}
+  for _, code in ipairs(prefs or {}) do
+    local name = GD_LANG[code]
+    if name and not seen[code] then
+      seen[code] = true
+      local url = GD .. "/subtitles/get/" .. show.id .. "/" .. math.floor(p.season) .. "/" .. math.floor(p.episode) .. "/" .. SH.url_encode(name)
+      local o2 = runner(SH.curl_cmd(os_name, { url = url }), os_name)
+      local ok2, j2 = pcall(SH.json_decode, o2 or "")
+      if ok2 and type(j2) == "table" and type(j2.matchingSubtitles) == "table" then
+        for _, s in ipairs(j2.matchingSubtitles) do
+          list[#list + 1] = { provider = "gestdown", id = s.subtitleId, lang = code, release = s.version or "", file_name = s.version or "",
+            downloads = s.downloadCount or 0, hash_match = false, trusted = s.corrected and true or false, hd = s.hd and true or false,
+            hi = s.hearingImpaired and true or false, ai = false, machine = false, rating = 0, download_uri = s.downloadUri }
+        end
+      else
+        note = "Gestdown: " .. SH.trim(o2 or ""):sub(1, 60)
+      end
+    end
+  end
+  return list, note
+end
+
+function SH.gd_download(r, target_path, runner)
+  runner = runner or SH.run
+  local os_name = SH.os_name()
+  if type(r.download_uri) ~= "string" or r.download_uri:sub(1, 1) ~= "/" then return nil, "No download address." end
+  local got = runner(SH.curl_cmd(os_name, { url = GD .. r.download_uri, out_file = target_path, follow = true, timeout = 60 }), os_name)
+  local f = io.open(target_path, "rb")
+  if not f then return nil, "Download failed: " .. SH.trim(got or ""):sub(1, 160) end
+  local head = f:read(64) or ""
+  f:close()
+  if #head == 0 or head:sub(1, 1) == "{" or head:lower():find("too many requests", 1, true) then
+    os.remove(target_path)
+    return nil, "Gestdown did not send a subtitle file (limit reached?). Try again in a minute."
+  end
+  return "Downloaded from Gestdown (Addic7ed)"
+end
+
+-- One list from all enabled sources. sources: { opensubtitles = bool, gestdown = bool }.
+-- Hash search uses OpenSubtitles only (the others have no hash). Returns list, notes.
+function SH.search_all(p, o)
+  o = o or {}
+  local sources = o.sources or { opensubtitles = true, gestdown = true }
+  local list, notes = {}, {}
+  if sources.opensubtitles ~= false then
+    local l, err = SH.search(p, o.key, o.runner, o.prefs)
+    if l then for _, x in ipairs(l) do list[#list + 1] = x end else notes[#notes + 1] = "OpenSubtitles: " .. tostring(err) end
+  end
+  if sources.gestdown ~= false and not p.hash then
+    local l, note = SH.gd_search(p, o.prefs, o.runner)
+    if l then for _, x in ipairs(l) do list[#list + 1] = x end end
+    if note then notes[#notes + 1] = note end
+  end
+  local rank = {}
+  for i, code in ipairs(o.prefs or {}) do rank[code] = rank[code] or i end
+  local function rk(x) return rank[tostring(x.lang):lower()] or 99 end
+  table.sort(list, function(x, y)
+    if rk(x) ~= rk(y) then return rk(x) < rk(y) end
+    if x.hash_match ~= y.hash_match then return x.hash_match end
+    return x.downloads > y.downloads
+  end)
+  return list, notes
+end
+
+-- Download from the source of the result.
+function SH.download(r, target_path, key, body_file, runner)
+  if r.provider == "gestdown" then return SH.gd_download(r, target_path, runner) end
+  return SH.os_download(r, target_path, key, body_file, runner)
 end
 
 -- Other helpers ---------------------------------------------------------------------------------
@@ -436,11 +632,19 @@ local function file_exists(p)
 end
 SH.file_exists = file_exists
 
--- Settings in the VLC user data folder: key=value lines.
+-- Settings in the VLC user data folder: key=value lines. ------------------------------------------------
+local CONF_DEFAULTS = {
+  site = DEFAULT_SITE, lang = "en", lang2 = "", lang3 = "", to = "", apikey = "", username = "", password = "",
+  behavior = "save_load", langext = "yes", removetags = "no", source_os = "yes", source_gd = "yes",
+}
+local CONF_KEYS = { "site", "lang", "lang2", "lang3", "to", "apikey", "username", "password", "behavior", "langext", "removetags", "source_os", "source_gd" }
+SH.CONF_KEYS = CONF_KEYS
+
 local function conf_path() return vlc.config.userdatadir() .. "/subtitle-hub.conf" end
 
 function SH.load_conf()
-  local c = { site = DEFAULT_SITE, lang = "en", to = "", apikey = "" }
+  local c = {}
+  for k, v in pairs(CONF_DEFAULTS) do c[k] = v end
   local f = io.open(conf_path(), "r")
   if f then
     for line in f:lines() do
@@ -448,6 +652,13 @@ function SH.load_conf()
       if k and c[k] ~= nil then c[k] = v end
     end
     f:close()
+  else
+    -- First run: take the language of the system for the primary language, English as the second.
+    local loc = SH.locale_lang(os.getenv)
+    if loc then
+      c.lang = loc
+      if loc ~= "en" then c.lang2 = "en" end
+    end
   end
   return c
 end
@@ -455,14 +666,17 @@ end
 function SH.save_conf(c)
   local f = io.open(conf_path(), "w")
   if not f then return false end
-  f:write("site=" .. c.site .. "\nlang=" .. c.lang .. "\nto=" .. c.to .. "\napikey=" .. c.apikey .. "\n")
+  for _, k in ipairs(CONF_KEYS) do f:write(k .. "=" .. tostring(c[k] or "") .. "\n") end
   f:close()
+  -- The file can hold a password: make it private on macOS and Linux.
+  if package.config:sub(1, 1) == "/" then os.execute("chmod 600 " .. SH.q(conf_path(), "unix")) end
   return true
 end
 
 -- VLC extension interface ------------------------------------------------------------------
 
 local dlg, w, results, conf = nil, {}, {}, nil
+local show_main
 
 function descriptor()
   return {
@@ -471,7 +685,7 @@ function descriptor()
     author = "Subtitle Hub contributors",
     url = "https://github.com/obywans/subtitle-hub",
     shortdesc = "Subtitle Hub",
-    description = "Search, download, load and translate subtitles (OpenSubtitles.com).",
+    description = "Free and open. No sign-up, no ads. Search, download, load and translate subtitles from several free sources.",
     capabilities = {},
   }
 end
@@ -488,11 +702,39 @@ end
 
 local function api_key() return (conf and conf.apikey ~= "" and conf.apikey) or DEFAULT_KEY end
 
-local function read_ui()
-  local c = {
-    site = w.site:get_text(), to = w.to:get_text(), apikey = conf.apikey,
-    lang = SH.LANGS[tonumber((w.lang:get_value())) or 1][1], -- get_value() returns two values in VLC
-  }
+-- The drop-down value is the position in LANGS, or 0 for "none".
+local function lang_code(widget, allow_none)
+  local idx = tonumber((widget:get_value()))
+  if not idx or idx == 0 then return allow_none and "" or SH.LANGS[1][1] end
+  return SH.LANGS[idx][1]
+end
+
+local function fill_lang_dropdown(widget, current, allow_none)
+  local first
+  for i, l in ipairs(SH.LANGS) do if l[1] == current then first = i end end
+  if first then widget:add_value(SH.LANGS[first][2], first)
+  elseif allow_none then widget:add_value("(none)", 0) end
+  if allow_none and first then widget:add_value("(none)", 0) end
+  for i, l in ipairs(SH.LANGS) do if i ~= first then widget:add_value(l[2], i) end end
+end
+
+-- Preferred languages in order, without repeats.
+function SH.pref_list(c)
+  local out, seen = {}, {}
+  for _, code in ipairs({ c.lang, c.lang2, c.lang3 }) do
+    if code and code ~= "" and not seen[code] then seen[code] = true; out[#out + 1] = code end
+  end
+  return out
+end
+
+local function read_main()
+  local c = {}
+  for k, v in pairs(conf) do c[k] = v end
+  c.site = w.site:get_text()
+  c.to = w.to:get_text()
+  c.lang = lang_code(w.lang, false)
+  c.lang2 = lang_code(w.lang2, true)
+  c.lang3 = lang_code(w.lang3, true)
   if c.site == "" then c.site = DEFAULT_SITE end
   if not SH.valid_site(c.site) then status("The site address must start with http:// or https:// and have no spaces."); return nil end
   conf = c
@@ -506,27 +748,56 @@ local function show_results(list)
   for i, r in ipairs(list) do w.list:add_value(SH.result_label(r), i) end
 end
 
+local function ensure_login()
+  if conf.username == "" or conf.password == "" or session.token then return end
+  local ok, err = SH.login(conf.username, conf.password, api_key(), vlc.config.userdatadir() .. "/subtitle-hub-body.json")
+  if not ok then status("Login failed (" .. tostring(err) .. "). Using anonymous access.") end
+end
+
+local function run_search(p, prefs)
+  local list, notes = SH.search_all(p, { key = api_key(), prefs = prefs, sources = { opensubtitles = conf.source_os ~= "no", gestdown = conf.source_gd ~= "no" } })
+  if #list == 0 and #notes > 0 then return nil, table.concat(notes, " ") end
+  return list, notes
+end
+
 local function do_search(by_hash)
-  local c = read_ui()
+  local c = read_main()
   if not c then return end
+  ensure_login()
   local v, why = current_video()
-  local p = { languages = c.lang }
+  local prefs = SH.pref_list(c)
+  local langs = table.concat(prefs, ",")
   if by_hash then
     if not v or not v.path then status(why or "This is not a local file."); return end
     local h, size = SH.moviehash(v.path)
     if not h then status("No hash: " .. tostring(size) .. ". Use Search by name."); return end
-    p.hash = h
-  else
-    p.query = SH.trim(w.title:get_text())
-    p.season = tonumber(w.season:get_text())
-    p.episode = tonumber(w.episode:get_text())
-    if p.query == "" then status("Type a title first."); return end
+    status("Searching by hash...")
+    local list, err = run_search({ languages = langs, hash = h }, prefs)
+    if not list then show_results({}); status("Search failed: " .. tostring(err)); return end
+    if #list > 0 then
+      show_results(list)
+      status(#list .. " result(s) by hash. Pick one and click Download.")
+      return
+    end
+    status("No result by hash. Searching by name...")
   end
-  status("Searching...")
-  local list, err = SH.search(p, api_key())
-  if not list then show_results({}); status("Search failed: " .. tostring(err)); return end
+  -- Name search. If the fields still hold the local guess, GuessIt refines title, season and episode.
+  local title = SH.trim(w.title:get_text())
+  local season, episode = tonumber(w.season:get_text()), tonumber(w.episode:get_text())
+  if v and v.name and v.name ~= "" and (title == "" or (title == (SH.guess(v.name))) and not season and not episode) then
+    local g = SH.guessit(v.name, api_key())
+    if g then
+      title, season, episode = g.title, g.season, g.episode
+      w.title:set_text(title); w.season:set_text(season and tostring(season) or ""); w.episode:set_text(episode and tostring(episode) or "")
+    end
+  end
+  if title == "" then status("Type a title first."); return end
+  status("Searching by name...")
+  local list, notes = run_search({ languages = langs, query = title, season = season, episode = episode }, prefs)
+  if not list then show_results({}); status("Search failed: " .. tostring(notes)); return end
   show_results(list)
-  status(#list == 0 and "No results." or (#list .. " result(s). Pick one and click Download."))
+  local extra = (type(notes) == "table" and #notes > 0) and (" " .. table.concat(notes, " ")) or ""
+  status(#list == 0 and ("No results." .. extra) or (#list .. " result(s). Pick one and click Download." .. extra))
 end
 
 local function on_download()
@@ -537,23 +808,29 @@ local function on_download()
   for k in pairs(sel or {}) do idx = k end
   local r = idx and results[tonumber(idx)]
   if not r then status("Pick a result in the list first."); return end
-  local target = SH.target_name(v.path, r.lang, file_exists)
-  status("Downloading...")
+  ensure_login()
+  local lang = tostring(r.lang):lower()
   local body = vlc.config.userdatadir() .. "/subtitle-hub-body.json"
+  local cache = vlc.config.userdatadir() .. "/subtitle-hub-cache/" .. select(2, SH.split_path(SH.target_name(v.path, lang, function() return false end, conf.langext ~= "no")))
+  local save_next = conf.behavior ~= "load_only"
+  local target = save_next and SH.target_name(v.path, lang, SH.file_exists, conf.langext ~= "no") or cache
+  status("Downloading...")
   local msg, err = SH.download(r, target, api_key(), body)
-  if not msg then
+  if not msg and save_next then
     -- The video folder may be read-only. Try the VLC user folder.
-    local alt = vlc.config.userdatadir() .. "/subtitle-hub-cache/" .. select(2, SH.split_path(target))
-    msg, err = SH.download(r, alt, api_key(), body)
-    if msg then target = alt end
+    msg, err = SH.download(r, cache, api_key(), body)
+    if msg then target = cache end
   end
   if not msg then status("Download failed: " .. tostring(err)); return end
+  if conf.removetags == "yes" then SH.clean_tags(target) end
+  local name = select(2, SH.split_path(target))
+  if conf.behavior == "save_only" then status("Saved " .. name .. ". " .. msg); return end
   vlc.input.add_subtitle(target, true)
-  status("Loaded " .. select(2, SH.split_path(target)) .. ". " .. msg)
+  status("Loaded " .. name .. ". " .. msg)
 end
 
 local function on_open_web()
-  local c = read_ui()
+  local c = read_main()
   if not c then return end
   local v, why = current_video()
   if not v then status(why); return end
@@ -572,10 +849,10 @@ local function on_folder()
 end
 
 local function on_load()
-  if not read_ui() then return end
+  if not read_main() then return end
   local typed = SH.clean_path(w.path:get_text())
   if typed ~= "" and SH.is_subtitle_path(typed) then
-    if not file_exists(typed) then status("File not found: " .. typed); return end
+    if not SH.file_exists(typed) then status("File not found: " .. typed); return end
     vlc.input.add_subtitle(typed, true)
     status("Loaded: " .. select(2, SH.split_path(typed)))
     return
@@ -584,7 +861,7 @@ local function on_load()
   if not v or not v.path then status(why or "This is not a local file."); return end
   local langs = {}
   for _, l in ipairs(SH.split_langs(conf.to)) do langs[#langs + 1] = l end
-  langs[#langs + 1] = conf.lang
+  for _, l in ipairs(SH.pref_list(conf)) do langs[#langs + 1] = l end
   local dirs
   if typed ~= "" then dirs = { typed }
   else
@@ -592,14 +869,76 @@ local function on_load()
     local dl = SH.downloads_dir(SH.os_name(), os.getenv)
     if dl then dirs[#dirs + 1] = dl end
   end
-  local found = SH.find_subtitle(v.path, langs, file_exists, dirs)
+  local found = SH.find_subtitle(v.path, langs, SH.file_exists, dirs)
   if not found then status("No subtitle file found in: " .. table.concat(dirs, " ; ") .. ". Type the full path of the file in the box."); return end
   vlc.input.add_subtitle(found, true)
   status("Loaded: " .. found)
 end
 
-function activate()
-  conf = SH.load_conf()
+-- Settings window ---------------------------------------------------------------------------------
+
+local BEHAVIORS = { { "save_load", "Save and load" }, { "load_only", "Load only" }, { "save_only", "Save only" } }
+local YESNO = { { "yes", "Yes" }, { "no", "No" } }
+
+local function fill_choice(widget, choices, current)
+  local first
+  for i, ch in ipairs(choices) do if ch[1] == current then first = i end end
+  first = first or 1
+  widget:add_value(choices[first][2], first)
+  for i, ch in ipairs(choices) do if i ~= first then widget:add_value(ch[2], i) end end
+end
+
+local function show_config()
+  if dlg then dlg:delete() end
+  w = {}
+  dlg = vlc.dialog("Subtitle Hub - Settings")
+  dlg:add_label("API key (optional)", 1, 1, 1, 1)
+  w.apikey = dlg:add_text_input(conf.apikey, 2, 1, 2, 1)
+  dlg:add_label("OpenSubtitles.com user", 1, 2, 1, 1)
+  w.username = dlg:add_text_input(conf.username, 2, 2, 2, 1)
+  dlg:add_label("Password", 1, 3, 1, 1)
+  w.password = dlg:add_text_input(conf.password, 2, 3, 2, 1)
+  dlg:add_label("Download", 1, 4, 1, 1)
+  w.behavior = dlg:add_dropdown(2, 4, 2, 1)
+  fill_choice(w.behavior, BEHAVIORS, conf.behavior)
+  dlg:add_label("Language code in file name", 1, 5, 1, 1)
+  w.langext = dlg:add_dropdown(2, 5, 2, 1)
+  fill_choice(w.langext, YESNO, conf.langext)
+  dlg:add_label("Remove tags (italics...)", 1, 6, 1, 1)
+  w.removetags = dlg:add_dropdown(2, 6, 2, 1)
+  fill_choice(w.removetags, { { "no", "No" }, { "yes", "Yes" } }, conf.removetags)
+  dlg:add_label("Source: OpenSubtitles.com", 1, 7, 1, 1)
+  w.source_os = dlg:add_dropdown(2, 7, 2, 1)
+  fill_choice(w.source_os, YESNO, conf.source_os)
+  dlg:add_label("Source: Gestdown (TV, no account)", 1, 8, 1, 1)
+  w.source_gd = dlg:add_dropdown(2, 8, 2, 1)
+  fill_choice(w.source_gd, YESNO, conf.source_gd)
+  dlg:add_button("Save", function()
+    local c = {}
+    for k, v in pairs(conf) do c[k] = v end
+    c.apikey = SH.trim(w.apikey:get_text())
+    c.username = SH.trim(w.username:get_text())
+    c.password = w.password:get_text()
+    c.behavior = BEHAVIORS[tonumber((w.behavior:get_value())) or 1][1]
+    c.langext = YESNO[tonumber((w.langext:get_value())) or 1][1]
+    c.removetags = ({ "no", "yes" })[tonumber((w.removetags:get_value())) or 1]
+    c.source_os = YESNO[tonumber((w.source_os:get_value())) or 1][1]
+    c.source_gd = YESNO[tonumber((w.source_gd:get_value())) or 1][1]
+    conf = c
+    session.token = nil
+    session.base = API
+    SH.save_conf(c)
+    show_main("Settings saved.")
+  end, 2, 9, 1, 1)
+  dlg:add_button("Back", function() show_main() end, 3, 9, 1, 1)
+  dlg:add_label("Login is optional (more quota). v" .. VERSION, 1, 10, 3, 1)
+end
+
+-- Main window ---------------------------------------------------------------------------------
+
+function show_main(message)
+  if dlg then dlg:delete() end
+  w = {}
   dlg = vlc.dialog("Subtitle Hub")
   local v = current_video()
   local title, season, episode = "", nil, nil
@@ -608,34 +947,44 @@ function activate()
   -- Four columns: label, field, label, field. Buttons span two columns so their text fits.
   dlg:add_label("Language", 1, 1, 1, 1)
   w.lang = dlg:add_dropdown(2, 1, 1, 1)
-  local first
-  for i, l in ipairs(SH.LANGS) do if l[1] == conf.lang then first = i end end
-  if first then w.lang:add_value(SH.LANGS[first][2], first) end
-  for i, l in ipairs(SH.LANGS) do if i ~= first then w.lang:add_value(l[2], i) end end
-  dlg:add_label("Title", 3, 1, 1, 1)
-  w.title = dlg:add_text_input(title or "", 4, 1, 1, 1)
-  dlg:add_label("Season", 1, 2, 1, 1)
-  w.season = dlg:add_text_input(season and tostring(season) or "", 2, 2, 1, 1)
-  dlg:add_label("Episode", 3, 2, 1, 1)
-  w.episode = dlg:add_text_input(episode and tostring(episode) or "", 4, 2, 1, 1)
+  fill_lang_dropdown(w.lang, conf.lang, false)
+  dlg:add_label("Lang 2", 3, 1, 1, 1)
+  w.lang2 = dlg:add_dropdown(4, 1, 1, 1)
+  fill_lang_dropdown(w.lang2, conf.lang2, true)
+  dlg:add_label("Lang 3", 1, 2, 1, 1)
+  w.lang3 = dlg:add_dropdown(2, 2, 1, 1)
+  fill_lang_dropdown(w.lang3, conf.lang3, true)
+  dlg:add_label("Title", 1, 3, 1, 1)
+  w.title = dlg:add_text_input(title or "", 2, 3, 3, 1)
+  dlg:add_label("Season", 1, 4, 1, 1)
+  w.season = dlg:add_text_input(season and tostring(season) or "", 2, 4, 1, 1)
+  dlg:add_label("Episode", 3, 4, 1, 1)
+  w.episode = dlg:add_text_input(episode and tostring(episode) or "", 4, 4, 1, 1)
 
-  dlg:add_button("Search by hash", function() do_search(true) end, 1, 3, 2, 1)
-  dlg:add_button("Search by name", function() do_search(false) end, 3, 3, 2, 1)
-  dlg:add_button("Download selected", on_download, 1, 4, 4, 1)
-  w.list = dlg:add_list(1, 5, 4, 1)
+  dlg:add_button("Search by hash", function() do_search(true) end, 1, 5, 2, 1)
+  dlg:add_button("Search by name", function() do_search(false) end, 3, 5, 2, 1)
+  dlg:add_button("Download selected", on_download, 1, 6, 4, 1)
+  w.list = dlg:add_list(1, 7, 4, 1)
+  dlg:add_label("OS OpenSubtitles  GD Gestdown  * hash  T trusted  HD  HI  AI/MT", 1, 8, 4, 1)
 
-  dlg:add_label("Subtitle file or folder", 1, 6, 1, 1)
-  w.path = dlg:add_text_input("", 2, 6, 3, 1)
-  dlg:add_button("Load subtitle", on_load, 1, 7, 2, 1)
-  dlg:add_button("Open video folder", on_folder, 3, 7, 2, 1)
-  dlg:add_button("Translate in Subtitle Hub", on_open_web, 1, 8, 4, 1)
-  dlg:add_label("Translate to", 1, 9, 1, 1)
-  w.to = dlg:add_text_input(conf.to, 2, 9, 1, 1)
-  dlg:add_label("Site", 3, 9, 1, 1)
-  w.site = dlg:add_text_input(conf.site, 4, 9, 1, 1)
-  w.status = dlg:add_label("", 1, 10, 4, 1)
-  dlg:add_label("Subtitle Hub v" .. VERSION, 1, 11, 4, 1)
-  status(v and (select(2, SH.split_path(v.path or v.name or "")) or "") or "No video is playing.")
+  dlg:add_label("Subtitle file or folder", 1, 9, 1, 1)
+  w.path = dlg:add_text_input("", 2, 9, 3, 1)
+  dlg:add_button("Load subtitle", on_load, 1, 10, 2, 1)
+  dlg:add_button("Open video folder", on_folder, 3, 10, 2, 1)
+  dlg:add_button("Translate in Subtitle Hub", on_open_web, 1, 11, 2, 1)
+  dlg:add_button("Settings", show_config, 3, 11, 2, 1)
+  dlg:add_label("Translate to", 1, 12, 1, 1)
+  w.to = dlg:add_text_input(conf.to, 2, 12, 1, 1)
+  dlg:add_label("Site", 3, 12, 1, 1)
+  w.site = dlg:add_text_input(conf.site, 4, 12, 1, 1)
+  w.status = dlg:add_label("", 1, 13, 4, 1)
+  dlg:add_label("Subtitle Hub v" .. VERSION .. " - free and open, no sign-up, no ads", 1, 14, 4, 1)
+  status(message or (v and (select(2, SH.split_path(v.path or v.name or "")) or "") or "No video is playing."))
+end
+
+function activate()
+  conf = SH.load_conf()
+  show_main()
 end
 
 function close() vlc.deactivate() end

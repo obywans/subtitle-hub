@@ -2,6 +2,16 @@
 
 Versions follow Semantic Versioning. To release: update the version in `package.json`, move the notes below, then push a tag `vX.Y.Z`. The release workflow packs the VLC extension.
 
+## 0.4.0
+
+- Several sources in one list: OpenSubtitles.com and Gestdown (Addic7ed, TV series, no account). Each result shows its source. Sources can be turned off in Settings. See docs/SOURCES.md.
+
+## 0.3.0
+
+- Like the VLSub for OpenSubtitles.com page: three preferred languages with priority, system language on first run, quality marks (hash, trusted, HD, hearing impaired, AI, machine translated, rating), GuessIt for the name search, automatic name search when the hash finds nothing.
+- Settings window: OpenSubtitles.com login (optional), own API key, download behavior, language code in the file name, remove tags.
+- Not copied from that extension: IP geolocation (privacy) and self-update (risk).
+
 ## 0.2.1
 
 - Fix: every button failed in real VLC (`get_value()` returns two values). Found by running the extension in VLC 3.0.24 on macOS.

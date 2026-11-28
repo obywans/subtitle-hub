@@ -1,5 +1,7 @@
 # Subtitle Hub
 
+> **Libre y gratuito. Nadie tiene que registrarse en ningún sitio ni pagar por un servicio gratuito. Sin publicidad. No buscamos mérito ni nombre: cada fuente conserva el suyo.**
+
 Herramientas gratuitas para subtítulos. Traduce, edita y convierte archivos de subtítulos en tu navegador. Tus archivos se quedan en tu dispositivo.
 
 ## Qué incluye

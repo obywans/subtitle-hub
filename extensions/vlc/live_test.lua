@@ -1,21 +1,32 @@
--- Manual test against the real OpenSubtitles.com API (uses curl and one download from the daily quota).
+-- Manual test against the real services (uses curl; one download from each source).
 -- Run: lua extensions/vlc/live_test.lua
 local TMP = os.getenv("TMPDIR") or "/tmp"
 vlc = { config = { userdatadir = function() return TMP end } }
 dofile("extensions/vlc/subtitle-hub.lua")
 
-local list, err = SH.search({ query = "the matrix", languages = "es", year = nil }, nil)
-assert(list, "search failed: " .. tostring(err))
-print("results:", #list, SH.result_label(list[1]))
-local target = TMP .. "/sh-live-test.es.srt"
-os.remove(target)
-local msg, derr = SH.download(list[1], target, nil, TMP .. "/sh-live-body.json")
-assert(msg, "download failed: " .. tostring(derr))
-local f = assert(io.open(target, "rb"))
-local head = f:read(120)
-f:close()
-print(msg)
-print("first bytes:", (head:gsub("\r?\n", " | ")))
-assert(head:find("-->", 1, true), "file is not an SRT")
-os.remove(target)
+local function check(name, r, target, body)
+  local msg, err = SH.download(r, target, nil, body)
+  assert(msg, name .. " download failed: " .. tostring(err))
+  local f = assert(io.open(target, "rb"))
+  local head = f:read(200)
+  f:close()
+  print(name, msg)
+  print("  first bytes:", (head:gsub("\r?\n", " | ")))
+  assert(head:find("-->", 1, true), name .. ": file is not an SRT")
+  os.remove(target)
+end
+
+-- OpenSubtitles.com (movie, by name)
+local list, err = SH.search({ query = "the matrix", languages = "es" }, nil)
+assert(list, "OpenSubtitles search failed: " .. tostring(err))
+print("OpenSubtitles results:", #list, SH.result_label(list[1]))
+check("OpenSubtitles", list[1], TMP .. "/sh-live-os.srt", TMP .. "/sh-live-body.json")
+
+-- Gestdown (TV series, no account)
+local all, notes = SH.search_all({ query = "The Office (US)", season = 1, episode = 1, languages = "es,en" },
+  { prefs = { "es", "en" }, sources = { opensubtitles = false, gestdown = true } })
+print("Gestdown results:", #all, #notes > 0 and notes[1] or "")
+assert(#all > 0, "Gestdown returned no results")
+print(SH.result_label(all[1]))
+check("Gestdown", all[1], TMP .. "/sh-live-gd.srt", TMP .. "/sh-live-body.json")
 print("live test passed")
