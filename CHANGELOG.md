@@ -2,6 +2,11 @@
 
 Versions follow Semantic Versioning. To release: update the version in `package.json`, move the notes below, then push a tag `vX.Y.Z`. The release workflow packs the VLC extension.
 
+## 0.11.2
+
+- **Community:** issue forms (bug report, propose a source), pull request template, a "Where to help" section in CONTRIBUTING, GitHub Discussions on, topics on the repository.
+- No change to the web app or the VLC extension (version number only).
+
 ## 0.11.1
 
 - **Web, Obi-Wan skin:** name in capitals as two words (SUBTITLE HUB), gold diamonds around the dedication, tabs with an underline that grows from the center, gold corner frames on cards and the drop zone, thin saber progress bar, notices with an accent bar, parchment panels in the light theme, a saber loading screen, a footer ornament.

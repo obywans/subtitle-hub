@@ -1,0 +1,20 @@
+name: Propose a subtitle source
+description: A free site or API that gives subtitles without sign-up.
+labels: [enhancement]
+body:
+  - type: input
+    id: url
+    attributes:
+      label: Address of the site or API
+    validations: {required: true}
+  - type: textarea
+    id: why
+    attributes:
+      label: What does it cover?
+      description: Languages, films or series, and whether it needs an account.
+    validations: {required: true}
+  - type: textarea
+    id: terms
+    attributes:
+      label: Terms
+      description: Link to the terms or to robots.txt, if you checked them. We read the terms before we add a source.

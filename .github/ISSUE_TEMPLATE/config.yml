@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Question or idea
+    url: https://github.com/obywans/subtitle-hub/discussions
+    about: Ask for help, share an idea or show how you use SubtitleHub.

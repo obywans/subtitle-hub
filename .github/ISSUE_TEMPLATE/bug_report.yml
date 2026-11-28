@@ -1,0 +1,40 @@
+name: Bug report
+description: Something does not work (web app or VLC extension).
+labels: [bug]
+body:
+  - type: dropdown
+    id: part
+    attributes:
+      label: Which part?
+      options: [Web app, VLC extension, Both, Not sure]
+    validations: {required: true}
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Shown in the footer (web) or in the extension window.
+      placeholder: "0.11.1"
+    validations: {required: true}
+  - type: input
+    id: env
+    attributes:
+      label: System
+      description: Operating system, and VLC or browser version.
+      placeholder: "Windows 11, VLC 3.0.21"
+  - type: textarea
+    id: steps
+    attributes:
+      label: What did you do?
+      description: Steps, in order. Name the subtitle source if there is one.
+    validations: {required: true}
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect, and what happened?
+    validations: {required: true}
+  - type: textarea
+    id: logs
+    attributes:
+      label: Messages or log
+      description: For VLC, open Tools, Messages, level 2. Remove any password or API key before you paste.
+      render: text
