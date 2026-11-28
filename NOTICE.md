@@ -8,4 +8,4 @@
 
 The app does not include the models. The browser downloads them when you translate. The license page of the Bergamot project covers the models. The file-by-file origin of each model on that storage is not verified here.
 
-OpenSubtitles is a service of its owner. This project is not affiliated with it. Use your own API key and follow its terms.
+The repository contains an OpenSubtitles API key created by the project owner for anonymous use. OpenSubtitles is a service of its owner. This project is not affiliated with it. Use your own API key and follow its terms.

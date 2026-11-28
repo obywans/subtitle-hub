@@ -27,8 +27,11 @@ export interface Settings {
   lastFormat: Format | "";
 }
 
+// Public key of the project owner. Anonymous use. The daily quota is shared by all users. You can replace it in Find subtitles.
+export const DEFAULT_OS_KEY = "TdJ4T4soAhlw9QhT8vjYP3z9J2l0RLIO";
+
 export const defaultSettings = (uiLang: Lang): Settings => ({
-  uiLang, theme: "auto", engine: "bergamot", myMemoryOk: false, email: "", osKey: "", osUser: "", osPass: "", prefLangs: "es,en", lastTo: "", lastFormat: "",
+  uiLang, theme: "auto", engine: "bergamot", myMemoryOk: false, email: "", osKey: DEFAULT_OS_KEY, osUser: "", osPass: "", prefLangs: "es,en", lastTo: "", lastFormat: "",
 });
 
 export const state = {

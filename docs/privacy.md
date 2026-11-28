@@ -1,5 +1,6 @@
 # Privacy
 
+- The repository contains a public OpenSubtitles API key (anonymous use, shared daily quota).
 - No accounts. No database. No analytics. No ads. No cookies from this app.
 - Subtitle files and videos stay on your device. The app reads them in the browser.
 - Settings (language, theme, API key, folder permission) are stored in IndexedDB in your browser.
@@ -15,4 +16,4 @@
 | MyMemory (if you agree) | The cue text, language pair, optional email | api.mymemory.translated.net |
 | Open the site | A normal page request | GitHub Pages |
 
-The VLC extension sends the video file name, the hash and the file size in the address fragment (after `#`). A browser does not send the fragment to a server.
+The VLC extension searches OpenSubtitles from your computer with `curl`. It sends the video hash, the title text, the language and the project API key to api.opensubtitles.com. It does not upload video or subtitle files. The "Translate in Subtitle Hub" button also sends the video file name, the hash and the file size in the address fragment (after `#`). A browser does not send the fragment to a server.

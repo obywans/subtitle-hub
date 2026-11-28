@@ -5,7 +5,9 @@
 - [ ] Publish the repository and the site (needs the owner's decision and account).
 - [ ] Test the VLC extension dialog, `add_subtitle` and `os.execute` in a real VLC 3 window on macOS, Windows and Linux. (Loading on macOS VLC 3.0.24 is checked.)
 - [ ] Test "Save next to the video" in a Chromium browser with a real folder. Not tested.
-- [ ] Test OpenSubtitles search and download with a real key. A browser request without a valid key gets a readable 403 (CORS works, tested in Brave 2026-11-28, with and without the `X-User-Agent` header). Quota and terms are not checked.
+- [x] OpenSubtitles search and download tested with a real key through curl on macOS (2026-11-28).
+- [ ] Windows 11 test of the new extension (curl, dialog, list, download).
+- [ ] Old item, now partly done: Test OpenSubtitles search and download with a real key. A browser request without a valid key gets a readable 403 (CORS works, tested in Brave 2026-11-28, with and without the `X-User-Agent` header). Quota and terms are not checked.
 - [ ] Test the Chrome Translator provider in Chrome.
 - [ ] EBU STL (binary) read and write.
 - [ ] OPUS-MT provider (Transformers.js, WebGPU or WASM) for more language pairs.

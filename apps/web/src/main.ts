@@ -27,6 +27,7 @@ function render() {
 async function boot() {
   const saved = await kvGet<Partial<ReturnType<typeof defaultSettings>>>("settings");
   state.settings = { ...defaultSettings(initialLang()), ...saved };
+  if (!state.settings.osKey) state.settings.osKey = defaultSettings("en").osKey;
   setLang(state.settings.uiLang);
   applyTheme();
   initSources();

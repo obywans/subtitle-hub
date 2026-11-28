@@ -2,6 +2,12 @@
 
 Versions follow Semantic Versioning. To release: update the version in `package.json`, move the notes below, then push a tag `vX.Y.Z`. The release workflow packs the VLC extension.
 
+## 0.2.0
+
+- VLC extension rebuilt like VLSub: search by hash or name, result list, download and auto-load, all inside VLC. Uses curl and HTTPS. Title, season and episode filled from the file name. Never replaces an existing subtitle file.
+- Project API key included (anonymous use). The web app uses it by default too.
+- Web app and extension keep working together for translation.
+
 ## 0.1.2
 
 - Web app: "Translate the subtitle next to the video" for local subtitles (no key). Version shown in the footer.

@@ -8,7 +8,7 @@ Spanish: [README.es.md](README.es.md)
 
 - **Web app** (GitHub Pages, no server): drag and drop many files, convert between SRT, VTT, ASS, SSA, SUB (MicroDVD) and SBV, translate whole seasons, download one by one or as ZIP, edit with undo and redo, find and replace, shift and re-sync, split and merge, check overlaps, preview on a local video.
 - **Translation on your device:** Bergamot (the engine of Firefox Translations) runs in WebAssembly. No API key. No cost. Only the model files download, once.
-- **VLC extension (VLC 3):** reads the playing video, computes its hash, opens the web app, and loads the subtitle that the app saved next to the video.
+- **VLC extension (VLC 3):** works like VLSub. Search by hash or name, download and load subtitles from OpenSubtitles inside VLC. A button opens the web app to translate on your device.
 - **Shared engine:** one TypeScript library (`packages/core`) reads and writes all formats.
 
 ## Free, and what free means here
