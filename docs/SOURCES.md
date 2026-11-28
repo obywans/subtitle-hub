@@ -31,6 +31,26 @@ Each site got real requests from a macOS computer, with the honest user agent `S
 
 Language names: for Gestdown only English and Spanish are confirmed. For YTS-Subs the names come from a real movie page (English, Spanish, French, German, Italian, Portuguese, Brazilian Portuguese, Romanian, Russian, Dutch, Polish, Turkish, Arabic, Chinese, Korean, Swedish, Greek, Hebrew, Hungarian, Czech, Bulgarian appear there or in the usual lists).
 
+## Second sweep (2026-11-28, 40 more sites from two lists)
+
+Same method: real requests, honest user agent, `robots.txt` read. "No connection" means the test computer got no answer at all (the site may be dead or may block this network).
+
+| Result | Sites |
+|---|---|
+| No connection | podnapisi.net, subs4free.com / .net / .org, subtitleseeker.com / .in, subsmax.com, subtitleshub.net, subtitlesbox.com, subs.to, subtitulky.com, opensubtitles.pl, subtitles.cz, subs.is, moviesubtitles.net |
+| `robots.txt` forbids everything | subs4free.com, subtitleseeker.com / .in, subsmax.com, subtitlesbox.com, subs4u.xyz, subs.ro |
+| `robots.txt` forbids the download path | srtfiles.com (`/download/`), subsland.com (`/downloadsubtitles/`), subsunacs.net (`/get.php`, `/getzip.php`), isubtitles.org (`/download/`) |
+| `robots.txt` forbids the search path | subf2m.co (`/subtitles/searchbytitle`) |
+| Anti-bot page (HTTP 403) | titlovi.com, subtitrari.regielive.ro, subdivx.com |
+| Server error (HTTP 522 or 525) | subtitles-on.net, subsland.com |
+| Parked domain (a 1 KB page) | subtitledb.org, subtitles.com.br, subtitles.hr |
+| Not a subtitle source for films and series | downsub.com (subtitles of online videos) |
+| Works, but too small | subtitulamos.tv: the search answers in JSON without a key, but the catalog is small (no result for "breaking bad"). |
+| **Rejected on purpose** | **tvsubtitles.net**: the search works, but the download page shows a countdown and builds the file name in JavaScript from split strings. Rebuilding that link is a way around a measure made against scripts. We do not do it. |
+| Answers, `robots.txt` allows, **not analyzed yet** | subs4free.info, subs4series.com, english-subtitles.org, justsubtitles.com, subtitrari-noi.ro, thesubtitledb.org, opensubs.app, subdl.net, tvsubs.net, moviesubtitles.org, subtitles.gr |
+
+A judgment call, open to veto: YTS-Subs gives its ZIP address in a Base64 `data-link` attribute that the page script reads when you click. There is no countdown and no block, and its `robots.txt` allows everything, so we read it. If the owners of the site object, we remove the source.
+
 ## Needs on your computer
 
 - `curl`: all sources.

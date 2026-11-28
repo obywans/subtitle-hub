@@ -2,6 +2,12 @@
 
 Versions follow Semantic Versioning. To release: update the version in `package.json`, move the notes below, then push a tag `vX.Y.Z`. The release workflow packs the VLC extension.
 
+## 0.5.1
+
+- Second source sweep: 40 more sites tested with real requests (docs/SOURCES.md). None added: most do not answer, block bots, or forbid the needed path in `robots.txt`. TVsubtitles.net rejected on purpose (its download link is built in JavaScript behind a countdown).
+- List of sites left to analyze next week (docs/WEEKLY.md).
+- No change to the extension code, only the version.
+
 ## 0.5.0
 
 - New source: YTS-Subs (movies, no account, ZIP files unpacked with `unzip` or `tar`). Code `YT` in the list.

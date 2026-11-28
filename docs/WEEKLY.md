@@ -1,6 +1,6 @@
 # Weekly routine
 
-Last sweep: **2026-11-28** (version 0.5.0). Pending from that sweep: TVsubtitles.net, TVsubs.net, MovieSubtitles.org (answer, not analyzed yet).
+Last sweep: **2026-11-28** (version 0.5.1). Pending: subs4free.info, subs4series.com, english-subtitles.org, justsubtitles.com, subtitrari-noi.ro, thesubtitledb.org, opensubs.app, subdl.net, tvsubs.net, moviesubtitles.org, subtitles.gr (answer, `robots.txt` allows, not analyzed). Retry later: podnapisi.net.
 
 Every week:
 
