@@ -3,7 +3,7 @@ import { openSubtitles, type SearchResult } from "@subtitle-hub/sources";
 import { translateSubtitle } from "@subtitle-hub/translate";
 import { download, h, toast } from "../dom";
 import { t } from "../i18n";
-import { addItem, getProvider } from "../pipeline";
+import { addItem, detect, getProvider } from "../pipeline";
 import { notify, state } from "../state";
 import { kvGet, kvSet } from "../store";
 
@@ -114,6 +114,62 @@ async function getForVideo(r: SearchResult) {
   busyId = ""; notify();
 }
 
+const SUB_RE = /\.(srt|vtt|ass|ssa|sub|sbv)$/i;
+
+/** Pick a subtitle file. Starts in the video folder when the browser allows it. */
+async function chooseFile(dir: DirHandle | null): Promise<File | null> {
+  const w = window as never as { showOpenFilePicker?: (o: unknown) => Promise<DirHandle[]> };
+  if (w.showOpenFilePicker) {
+    const [fh] = await w.showOpenFilePicker({ startIn: dir ?? "downloads", types: [{ description: "Subtitles", accept: { "text/plain": [".srt", ".vtt", ".ass", ".ssa", ".sub", ".sbv"] } }] });
+    return fh.getFile();
+  }
+  return new Promise((res) => {
+    const inp = h("input", { type: "file", accept: ".srt,.vtt,.ass,.ssa,.sub,.sbv", onchange: () => res(inp.files?.[0] ?? null) });
+    inp.click();
+  });
+}
+
+/** Translate a subtitle that already exists: find it next to the video or ask for it. Save the result next to the video. */
+async function translateLocal() {
+  if (!vlc) return;
+  busyId = "local"; notify();
+  try {
+    const dir = await ensureDir(); // first: needs the click
+    if (dir === undefined) return;
+    const base = vlc.name.replace(/\.[A-Za-z0-9]{2,4}$/, "");
+    const want = (vlc.to || state.settings.lastTo || "").toLowerCase();
+    let file: File | null = null;
+    if (dir) {
+      const found: { name: string; h: DirHandle }[] = [];
+      for await (const [name, hd] of dir.entries()) if (hd.kind === "file" && SUB_RE.test(name) && name.startsWith(base)) found.push({ name, h: hd });
+      // Not the target language. Prefer English, then the first.
+      const src = found.filter((f) => !want || !f.name.toLowerCase().includes("." + want + ".")).sort((a, b) => Number(/\.en\./i.test(b.name)) - Number(/\.en\./i.test(a.name)))[0];
+      if (src) file = await src.h.getFile();
+    }
+    if (!file) file = await chooseFile(dir);
+    if (!file) return;
+    const sub = parse(await file.text());
+    const tag = /\.([a-z]{2})\.[a-z]+$/i.exec(file.name)?.[1]?.toLowerCase();
+    const from = tag ?? detect(sub);
+    if (!from) throw new Error(t("errNoLang"));
+    const to = want || state.settings.prefLangs.split(",").map((x) => x.trim()).find((x) => x && x !== from) || "";
+    if (!to) throw new Error(t("noTarget"));
+    if (to === from) throw new Error(t("sameLang"));
+    const provider = getProvider(state.settings.engine, state.settings);
+    if (!(await provider.supports(from, to))) throw new Error(t("errNoModel") + ` (${from} → ${to})`);
+    toast(`${t("translating")} ${from} → ${to}…`);
+    const res = await translateSubtitle(sub, provider, { from, to });
+    if (res.errors.length === sub.cues.length) throw new Error(res.errors[0].message);
+    if (res.errors.length) toast(t("partialErrors"), "error");
+    const name = outputName(vlc.name, to, "srt");
+    const ok = await saveNextToVideo(dir, name, serialize(res.sub, "srt"));
+    toast(ok ? `${t("saved")}: ${name}` : name);
+  } catch (e) {
+    if (!(e instanceof DOMException && e.name === "AbortError")) toast(e instanceof Error ? e.message : String(e), "error");
+  }
+  busyId = ""; notify();
+}
+
 export function sourcesView(): HTMLElement {
   const s = state.settings;
   const save = () => void kvSet("settings", s);
@@ -132,7 +188,9 @@ export function sourcesView(): HTMLElement {
       vlc ? h("button", { class: "btn primary", disabled: busyId === r.id + ":" + r.fileId, onclick: () => void getForVideo(r) }, t("saveNextToVideo")) : null)))) : null;
 
   const needKey = !s.osKey ? h("div", { class: "card", role: "alert" }, h("p", {}, t("osNeedKey")), h("a", { class: "btn primary", href: "https://www.opensubtitles.com/consumers", target: "_blank", rel: "noopener noreferrer" }, t("osLink"))) : null;
-  return h("section", {}, card, needKey,
+  const local = vlc ? h("div", { class: "card" }, h("h2", {}, t("localTitle")), h("p", { class: "note" }, t("localHelp")),
+    h("button", { class: "btn primary", disabled: busyId === "local", onclick: () => void translateLocal() }, t("localBtn"))) : null;
+  return h("section", {}, card, local, needKey,
     h("p", { class: "note" }, t("osHelp")), h("p", { class: "note" }, h("strong", {}, t("privacy") + ": "), t("osPrivacy")),
     h("div", { class: "toolbar" },
       inp("oskey", t("osKey"), s.osKey, (v) => { s.osKey = v.trim(); save(); }, "password"),

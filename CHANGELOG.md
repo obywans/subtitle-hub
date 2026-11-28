@@ -2,6 +2,12 @@
 
 Versions follow Semantic Versioning. To release: update the version in `package.json`, move the notes below, then push a tag `vX.Y.Z`. The release workflow packs the VLC extension.
 
+## 0.1.2
+
+- Web app: "Translate the subtitle next to the video" for local subtitles (no key). Version shown in the footer.
+- VLC extension: button "Open video folder". Version shown in the dialog.
+- Notice that opensubtitles.org accounts do not work with the .com API.
+
 ## 0.1.1
 
 - VLC extension: "Load subtitle" also searches the Downloads folder and accepts a typed file or folder path.

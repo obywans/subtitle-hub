@@ -28,6 +28,7 @@ The script copies one file to `%APPDATA%\vlc\lua\extensions`. It is not tested o
 2. Open View, then Subtitle Hub. Check the languages.
 3. Click **Open in Subtitle Hub**. The browser opens with the video name and hash.
 4. In the web app: open Find subtitles, enter your OpenSubtitles key once, pick a result, click **Save next to the video**. Choose the video folder once. The app translates first if the subtitle has another language than the one you chose.
+4b. To translate a subtitle that you already have (for example `Movie.en.srt` next to the video): in the app, click **Translate the subtitle next to the video**. The app reads the folder you picked, translates the English file to the language in "Translate to", and saves `Movie.es.srt`. No key needed. If it finds no file, it opens a file picker in that folder.
 5. Back in VLC, click **Load subtitle**. The extension looks for `<video name>.<language>.srt` (also ass, ssa, vtt, sub) in the video folder, then in the Downloads folder. To load another file, type its full path in the box "Subtitle file or folder" (a file path loads that file; a folder path searches that folder only).
 
 The extension also sends the name of the video folder (`dir`). If you pick another folder, the app asks before it saves. The saved file is named `<video name>.<language>.srt`. The app asks before it replaces a file.
@@ -42,6 +43,8 @@ The extension also sends the name of the video folder (`dir`). If you pick anoth
 | Load into the player | VLC (Lua, `vlc.input.add_subtitle`) |
 
 Why the browser does the search: in VLC 3, `vlc.stream` can only send a GET request without headers. The OpenSubtitles.com API needs an HTTPS request with an `Api-Key` header and a POST for downloads. A custom client over raw sockets does not speak HTTPS. The hand-off avoids both limits.
+
+The button **Open video folder** shows the video in your file manager.
 
 ## Limits
 

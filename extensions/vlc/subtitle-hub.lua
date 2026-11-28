@@ -8,7 +8,7 @@ License: MPL-2.0. Written for Lua 5.1 (VLC 3). VLC 4 is not tested.
 Install: copy this file to the VLC "lua/extensions" folder (see docs/vlc.md).
 --]]
 
-local VERSION = "0.1.1"
+local VERSION = "0.1.2"
 local DEFAULT_SITE = "https://obywans.github.io/subtitle-hub/"
 local CHUNK = 65536
 local TWO32 = 4294967296
@@ -97,6 +97,17 @@ function SH.open_command(url, os_name)
   local q = "'" .. (url:gsub("'", "'\\''")) .. "'"
   if os_name == "darwin" then return "open " .. q end
   return "xdg-open " .. q .. " >/dev/null 2>&1 &"
+end
+
+-- Command that shows the video in the file manager.
+function SH.folder_command(path, os_name)
+  if os_name == "windows" then
+    return 'explorer /select,"' .. path:gsub("/", "\\") .. '"'
+  end
+  local function q(s) return "'" .. (s:gsub("'", "'\\''")) .. "'" end
+  if os_name == "darwin" then return "open -R " .. q(path) end
+  local dir = SH.split_path(path)
+  return "xdg-open " .. q(dir ~= "" and dir or ".") .. " >/dev/null 2>&1 &"
 end
 
 function SH.os_name()
@@ -241,6 +252,13 @@ local function on_open()
   local url = SH.build_url(c.site, { name = v.name, hash = hash, size = size, lang = table.concat(SH.split_langs(c.langs), ","), to = c.to, dir = v.path and SH.parent_name(v.path) or "" })
   os.execute(SH.open_command(url, SH.os_name()))
   status("Opened Subtitle Hub in your browser." .. (why and (" " .. why) or ""))
+end
+
+local function on_folder()
+  local v, why = current_video()
+  if not v or not v.path then status(why or "This is not a local file."); return end
+  os.execute(SH.folder_command(v.path, SH.os_name()))
+  status("Opened the video folder.")
 end
 
 local function on_load()

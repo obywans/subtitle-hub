@@ -42,6 +42,10 @@ eq(SH.downloads_dir("windows", function(k) return k == "USERPROFILE" and "C:\\Us
 eq(SH.downloads_dir("darwin", function(k) return k == "HOME" and "/Users/x" or nil end), "/Users/x/Downloads", "dl mac")
 eq(SH.find_subtitle("/v/Movie.mkv", { "es" }, function(p) return p == "/dl/Movie.es.srt" end, { "/v/", "/dl" }), "/dl/Movie.es.srt", "find in downloads")
 
+eq(SH.folder_command("C:/v/a b/x.mkv", "windows"), 'explorer /select,"C:\\v\\a b\\x.mkv"', "folder win")
+eq(SH.folder_command("/v/it's/x.mkv", "darwin"), "open -R '/v/it'\\''s/x.mkv'", "folder mac")
+eq(SH.folder_command("/v/x.mkv", "linux"), "xdg-open '/v/' >/dev/null 2>&1 &", "folder linux")
+
 -- Hash: file of 200000 bytes, byte i = (i*7+3) % 256. The expected value comes from an independent BigInt script in Node.
 local tmp = (os.getenv("TMPDIR") or "/tmp") .. "/sh-hash-test.bin"
 local out = assert(io.open(tmp, "wb"))
