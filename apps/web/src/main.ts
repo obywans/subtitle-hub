@@ -1,0 +1,36 @@
+import "./style.css";
+import { h } from "./dom";
+import { initialLang, setLang, t } from "./i18n";
+import { defaultSettings, notify, onChange, state } from "./state";
+import { kvGet } from "./store";
+import { filesView } from "./views/files";
+import { editorView } from "./views/editor";
+import { initSources, sourcesView } from "./views/sources";
+import { applyTheme, settingsView } from "./views/settings";
+
+const app = document.getElementById("app")!;
+const TABS = [["files", "tabFiles"], ["editor", "tabEditor"], ["sources", "tabSources"], ["settings", "tabSettings"]] as const;
+
+function render() {
+  const active = document.activeElement as HTMLElement | null;
+  const keep = active?.id;
+  const view = state.tab === "files" ? filesView() : state.tab === "editor" ? editorView() : state.tab === "sources" ? sourcesView() : settingsView();
+  app.replaceChildren(
+    h("header", {}, h("h1", {}, t("appName")), h("p", {}, t("tagline"))),
+    h("nav", { role: "tablist", "aria-label": t("appName") }, ...TABS.map(([id, key]) =>
+      h("button", { role: "tab", id: "tab-" + id, "aria-selected": String(state.tab === id), class: state.tab === id ? "tab on" : "tab", onclick: () => { state.tab = id; notify(); } }, t(key)))),
+    h("main", { role: "tabpanel", "aria-labelledby": "tab-" + state.tab }, view),
+    h("footer", {}, t("footer")));
+  if (keep) document.getElementById(keep)?.focus();
+}
+
+async function boot() {
+  const saved = await kvGet<Partial<ReturnType<typeof defaultSettings>>>("settings");
+  state.settings = { ...defaultSettings(initialLang()), ...saved };
+  setLang(state.settings.uiLang);
+  applyTheme();
+  initSources();
+  onChange(render);
+  render();
+}
+void boot();

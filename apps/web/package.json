@@ -1,0 +1,21 @@
+{
+  "name": "@subtitle-hub/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MPL-2.0",
+  "scripts": {
+    "predev": "node scripts/copy-worker.mjs",
+    "prebuild": "node scripts/copy-worker.mjs",
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@subtitle-hub/core": "*",
+    "@subtitle-hub/translate": "*",
+    "@subtitle-hub/sources": "*",
+    "fflate": "^0.8.3",
+    "@browsermt/bergamot-translator": "^0.4.9"
+  }
+}

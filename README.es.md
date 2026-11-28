@@ -1,0 +1,28 @@
+# Subtitle Hub
+
+Herramientas gratuitas para subtítulos. Traduce, edita y convierte archivos de subtítulos en tu navegador. Tus archivos se quedan en tu dispositivo.
+
+## Qué incluye
+
+- **Aplicación web** (GitHub Pages, sin servidor): arrastra varios archivos, convierte entre SRT, VTT, ASS, SSA, SUB (MicroDVD) y SBV, traduce temporadas completas, descarga por separado o en ZIP, edita con deshacer y rehacer, busca y reemplaza, desplaza y re-sincroniza, divide y une, revisa solapamientos y previsualiza sobre un vídeo local.
+- **Traducción en tu dispositivo:** Bergamot (el motor de Firefox Translations) corre en WebAssembly. Sin clave de API. Sin coste. Solo se descargan los archivos del modelo, una vez.
+- **Extensión de VLC (VLC 3):** lee el vídeo que suena, calcula su hash, abre la aplicación web y carga el subtítulo que la aplicación guardó junto al vídeo.
+
+## Gratis: qué significa aquí
+
+- El software y el alojamiento cuestan 0.
+- La traducción local cubre 11 idiomas. Los demás pares pasan por inglés. La calidad es menor que la de los modelos grandes en línea.
+- MyMemory es opcional, tiene cuota diaria y envía tu texto fuera. Está apagado hasta que aceptes.
+- La búsqueda en OpenSubtitles necesita tu propia clave gratuita. El servicio fija cuotas y condiciones.
+
+## Desarrollo
+
+```bash
+npm install
+npm run dev
+npm test
+npm run test:lua
+npm run build
+```
+
+Más detalles en [README.md](README.md) y en la carpeta [docs](docs).
