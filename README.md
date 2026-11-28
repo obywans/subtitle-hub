@@ -48,7 +48,7 @@ macOS and Linux (Terminal):
 curl -fsSL https://raw.githubusercontent.com/obywans/subtitle-hub/main/scripts/install.sh | sh
 ```
 
-Then quit VLC and open it again. On macOS: menu VLC, Extensions. On Windows: View, SubtitleHub. Details: [docs/vlc.md](docs/vlc.md). Web app: https://obywans.github.io/subtitle-hub/
+The script closes VLC if it is open, installs, and opens VLC again. On macOS: menu VLC, Extensions. On Windows and Linux: View, SubtitleHub. Details: [docs/vlc.md](docs/vlc.md). Web app: https://obywans.github.io/subtitle-hub/
 
 Updates: the extension checks for a new version each time it opens and offers a one-click update (see [docs/vlc.md](docs/vlc.md)).
 

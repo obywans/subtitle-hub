@@ -20,9 +20,7 @@ irm https://raw.githubusercontent.com/obywans/subtitle-hub/main/scripts/install.
 curl -fsSL https://raw.githubusercontent.com/obywans/subtitle-hub/main/scripts/install.sh | sh
 ```
 
-Each script copies one file, prints the folder and the version, and checks for `curl`. Read them first: `scripts/install.ps1`, `scripts/install.sh`.
-
-**Then close VLC completely and open it again.** VLC reads extensions only at start. On macOS use Cmd+Q.
+Each script **closes VLC if it is open**, copies one file, prints the folder and the version, checks for `curl`, and **opens VLC again** (only if it was open). VLC reads extensions only when it starts, so it must restart. Windows: VLC gets 3 seconds to close, then it is stopped, so save your work first. The video that was playing is not reopened. To install without closing and opening VLC: set `$env:SUBTITLEHUB_NO_RESTART = "1"` (Windows) or run `SUBTITLEHUB_NO_RESTART=1 sh install.sh` (macOS and Linux). Read the scripts first: `scripts/install.ps1`, `scripts/install.sh`.
 
 Where to find it in VLC:
 
@@ -61,7 +59,8 @@ To have no console window at all: Settings, "Source: OpenSubtitles.com", No. The
 
 Each time you open the extension, it asks GitHub for the latest release (one request, 5 seconds at most). If a newer one exists, a window **"SubtitleHub update"** opens with two buttons:
 
-- **Update now:** downloads the new file, checks it (it compiles, it has the same version as the release), keeps a backup (`subtitle-hub.lua.bak`) and replaces the old file. Then close the window and open SubtitleHub again. Restart VLC if it still shows the old version.
+- **Update and restart VLC:** installs the new file and then closes VLC and opens it again, so the new version is ready at once. VLC closes without asking: save your work. (Windows and Linux restart not tested yet. macOS command written, not run on a live VLC.)
+- **Update now:** downloads the new file, checks it (it compiles, it has the same version as the release), keeps a backup (`subtitle-hub.lua.bak`) and replaces the old file in the folder where VLC loaded it (so it also works for a Store VLC or another folder). Then close the window and open SubtitleHub again. Restart VLC if it still shows the old version.
 - **Later:** opens the normal window.
 
 Nothing is installed without your click. To turn the check off: Settings, "Check for updates at start", No. If the update fails (for example VLC is installed for all users and the folder is read-only), the window says why. Use the install command in that case.

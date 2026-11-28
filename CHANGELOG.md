@@ -2,6 +2,13 @@
 
 Versions follow Semantic Versioning. To release: update the version in `package.json`, move the notes below, then push a tag `vX.Y.Z`. The release workflow packs the VLC extension.
 
+## 0.9.0
+
+- **Installers close and reopen VLC by themselves.** `install.ps1` (Windows) and `install.sh` (macOS, Linux) close VLC if it is open, install, and open VLC again (only if it was open). No more "close VLC and open it again". Opt out with `SUBTITLEHUB_NO_RESTART=1`.
+- **Update window: new button "Update and restart VLC"** (install, then close and open VLC). "Update now" stays for those who prefer to restart later. The window is translated (English, Spanish, Romanian).
+- The update replaces the extension file **in the folder where VLC really loaded it** (read from the running script), not only in the default folder. This helps with a Store VLC.
+- Not tested on Windows and Linux: the restart of VLC and the new installers.
+
 ## 0.8.0
 
 - **Web app: a clear path from VLC.** The page that "Translate in SubtitleHub" opens now shows three steps at the top of the Files tab. You choose or drop the .srt, it translates at once to the target language, and "Save next to the video" writes `<video>.<language>.srt` (in a Chromium browser into the video folder, otherwise as a download with that name). Before, it opened the Find subtitles tab, which asked for a key and had no clear place for your own file.

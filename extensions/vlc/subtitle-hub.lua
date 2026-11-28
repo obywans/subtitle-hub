@@ -11,7 +11,7 @@ License: MPL-2.0. Lua 5.1 to 5.5. VLC 4 is not tested.
 Install: see docs/vlc.md. Rule for this file: the top level only defines things. It reads no global.
 --]]
 
-local VERSION = "0.8.0"
+local VERSION = "0.9.0"
 -- Public key of the project owner (anonymous use is allowed on it, daily quota shared by all users).
 -- You can replace it in subtitle-hub.conf with a line: apikey=YOUR_KEY
 local DEFAULT_KEY = "TdJ4T4soAhlw9QhT8vjYP3z9J2l0RLIO"
@@ -893,7 +893,35 @@ end
 
 -- Where this extension file lives: the VLC user folder.
 function SH.self_path()
+  -- The chunk name of a function from this file is "@<path of the script>": the folder VLC really loaded it from.
+  local info = debug and debug.getinfo and debug.getinfo(SH.self_path, "S")
+  local src = info and info.source
+  if src and src:sub(1, 1) == "@" and SH.file_exists(src:sub(2)) then return src:sub(2) end
   return vlc.config.userdatadir() .. "/lua/extensions/subtitle-hub.lua"
+end
+
+-- Close VLC and open it again (after an update). Returns true if a restart was started, or nil and a message.
+-- Windows: a small .bat waits, starts vlc.exe, and then VLC is closed. macOS and Linux: a shell job waits and starts VLC.
+-- Not tested on Windows and Linux yet.
+function SH.restart_vlc(os_name, datadir, userdir)
+  os_name = os_name or SH.os_name()
+  if os_name == "windows" then
+    local exe = datadir .. "\\vlc.exe"
+    if not SH.file_exists(exe) then return nil, "vlc.exe not found" end
+    local bat = userdir .. "\\subtitle-hub-restart.bat"
+    local f = io.open(bat, "wb")
+    if not f then return nil, "cannot write " .. bat end
+    f:write('@echo off\r\nping -n 4 127.0.0.1 >nul\r\nstart "" "' .. exe .. '"\r\ndel "%~f0"\r\n')
+    f:close()
+    os.execute('start "" /B "' .. bat .. '" & taskkill /F /IM vlc.exe >nul 2>&1')
+    return true
+  end
+  if os_name == "darwin" then
+    os.execute("sh -c '(sleep 2; open -a VLC) >/dev/null 2>&1 &'; osascript -e 'tell application \"VLC\" to quit' >/dev/null 2>&1")
+    return true
+  end
+  os.execute("sh -c '(sleep 2; nohup vlc >/dev/null 2>&1 &) >/dev/null 2>&1 &'; pkill -x vlc >/dev/null 2>&1")
+  return true
 end
 
 -- Download the file of a release, check it, keep a backup of the old file, and replace it.
@@ -1061,7 +1089,7 @@ local TR = {
     ["Login is optional (more quota). SubtitleHub V"] = "El inicio de sesión es opcional (más cuota). SubtitleHub V",
     ["Save and load"] = "Guardar y cargar", ["Load only"] = "Solo cargar", ["Save only"] = "Solo guardar", ["Yes"] = "Sí", ["No"] = "No", ["(none)"] = "(ninguno)", ["Auto"] = "Automático",
     ["SubtitleHub update"] = "Actualización de SubtitleHub", ["New version: SubtitleHub V"] = "Versión nueva: SubtitleHub V", ["You have: V"] = "Tienes: V",
-    ["Update now"] = "Actualizar ahora", ["Later"] = "Más tarde", ["Installing..."] = "Instalando...", ["Updated to V"] = "Actualizado a V",
+    ["Update now"] = "Actualizar ahora", ["Update and restart VLC"] = "Actualizar y reiniciar VLC", ["Restarting VLC..."] = "Reiniciando VLC...", ["Could not restart VLC. Close and reopen it."] = "No se pudo reiniciar VLC. Ciérralo y ábrelo de nuevo.", ["Later"] = "Más tarde", ["Installing..."] = "Instalando...", ["Updated to V"] = "Actualizado a V",
     ["Close and reopen SubtitleHub."] = "Cierra y vuelve a abrir SubtitleHub.", ["Update failed."] = "Falló la actualización.", ["A backup (.bak) is kept."] = "Se guarda una copia de seguridad (.bak).",
     ["No video is playing."] = "No hay ningún vídeo en reproducción.", ["This is not a local file. Hash search is off."] = "No es un archivo local. La búsqueda por hash no está disponible.",
     ["This is not a local file."] = "No es un archivo local.", ["The site address must start with http:// or https:// and have no spaces."] = "La dirección del sitio debe empezar por http:// o https:// y no tener espacios.",
@@ -1092,7 +1120,7 @@ local TR = {
     ["Login is optional (more quota). SubtitleHub V"] = "Autentificarea este opțională (cotă mai mare). SubtitleHub V",
     ["Save and load"] = "Salvează și încarcă", ["Load only"] = "Doar încarcă", ["Save only"] = "Doar salvează", ["Yes"] = "Da", ["No"] = "Nu", ["(none)"] = "(niciunul)", ["Auto"] = "Automat",
     ["SubtitleHub update"] = "Actualizare SubtitleHub", ["New version: SubtitleHub V"] = "Versiune nouă: SubtitleHub V", ["You have: V"] = "Ai: V",
-    ["Update now"] = "Actualizează acum", ["Later"] = "Mai târziu", ["Installing..."] = "Se instalează...", ["Updated to V"] = "Actualizat la V",
+    ["Update now"] = "Actualizează acum", ["Update and restart VLC"] = "Actualizează și repornește VLC", ["Restarting VLC..."] = "Se repornește VLC...", ["Could not restart VLC. Close and reopen it."] = "VLC nu a putut fi repornit. Închide-l și deschide-l din nou.", ["Later"] = "Mai târziu", ["Installing..."] = "Se instalează...", ["Updated to V"] = "Actualizat la V",
     ["Close and reopen SubtitleHub."] = "Închide și redeschide SubtitleHub.", ["Update failed."] = "Actualizarea a eșuat.", ["A backup (.bak) is kept."] = "Se păstrează o copie de siguranță (.bak).",
     ["No video is playing."] = "Niciun videoclip nu rulează.", ["This is not a local file. Hash search is off."] = "Nu este un fișier local. Căutarea după hash nu este disponibilă.",
     ["This is not a local file."] = "Nu este un fișier local.", ["The site address must start with http:// or https:// and have no spaces."] = "Adresa site-ului trebuie să înceapă cu http:// sau https:// și să nu aibă spații.",
@@ -1465,23 +1493,29 @@ local function show_update(info)
   dlg = vlc.dialog(T("SubtitleHub update"))
   dlg:add_label(T("New version: SubtitleHub V") .. info.version, 1, 1, 2, 1)
   dlg:add_label(T("You have: V") .. VERSION, 1, 2, 2, 1)
-  dlg:add_button(T("Update now"), function()
+  local function install(restart)
     w.status:set_text(T("Installing..."))
     w.hint:set_text("")
     if dlg.update then dlg:update() end
     local ok, err = SH.install_update(info, SH.self_path(), vlc.config.userdatadir() .. "/subtitle-hub-update.lua")
-    if ok then
-      w.status:set_text(T("Updated to V") .. info.version .. ".")
-      w.hint:set_text(T("Close and reopen SubtitleHub."))
-    else
+    if not ok then
       w.status:set_text(T("Update failed."))
       w.hint:set_text(tostring(err):sub(1, 90))
+      return
     end
-  end, 1, 3, 1, 1)
-  dlg:add_button(T("Later"), function() show_main() end, 2, 3, 1, 1)
-  w.status = dlg:add_label("", 1, 4, 2, 1)
-  w.hint = dlg:add_label("", 1, 5, 2, 1)
-  dlg:add_label(T("A backup (.bak) is kept."), 1, 6, 2, 1)
+    w.status:set_text(T("Updated to V") .. info.version .. ".")
+    if not restart then w.hint:set_text(T("Close and reopen SubtitleHub.")); return end
+    w.hint:set_text(T("Restarting VLC..."))
+    if dlg.update then dlg:update() end
+    local started, why = SH.restart_vlc(nil, vlc.config.datadir(), vlc.config.userdatadir())
+    if not started then w.hint:set_text(T("Could not restart VLC. Close and reopen it.") .. " (" .. tostring(why) .. ")") end
+  end
+  dlg:add_button(T("Update and restart VLC"), function() install(true) end, 1, 3, 2, 1)
+  dlg:add_button(T("Update now"), function() install(false) end, 1, 4, 1, 1)
+  dlg:add_button(T("Later"), function() show_main() end, 2, 4, 1, 1)
+  w.status = dlg:add_label("", 1, 5, 2, 1)
+  w.hint = dlg:add_label("", 1, 6, 2, 1)
+  dlg:add_label(T("A backup (.bak) is kept."), 1, 7, 2, 1)
 end
 
 function activate()

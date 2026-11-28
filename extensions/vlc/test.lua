@@ -5,7 +5,7 @@ local TMP = os.getenv("TMPDIR") or "/tmp"
 -- The tests run in English whatever the system language is.
 local real_getenv = os.getenv
 os.getenv = function(k) if k == "LANG" or k == "LC_ALL" or k == "LC_MESSAGES" then return "en_US.UTF-8" end return real_getenv(k) end
-vlc = { config = { userdatadir = function() return TMP end }, input = {}, dialog = function() end }
+vlc = { config = { userdatadir = function() return TMP end, datadir = function() return TMP end }, input = {}, dialog = function() end }
 dofile("extensions/vlc/subtitle-hub.lua")
 
 local fails = 0
@@ -68,9 +68,9 @@ eq(SH.search_url({ query = "The Matrix", languages = "en", season = 1, episode =
    "https://api.opensubtitles.com/api/v1/subtitles?episode_number=2&languages=en&query=the+matrix&season_number=1", "search_url sorted")
 eq(SH.search_url({ hash = "ABCDEF0123456789", languages = "pt-br" }), "https://api.opensubtitles.com/api/v1/subtitles?languages=pt-br&moviehash=abcdef0123456789", "search_url hash")
 local cmd = SH.curl_cmd("darwin", { url = "https://x/y?a=b&c=d", key = "K", out_file = "/t/it's.srt", follow = true })
-eq(cmd, "curl -s -S --max-time 30 -A 'SubtitleHub v0.8.0' -H 'Api-Key: K' -H 'Accept: application/json' --create-dirs -o '/t/it'\\''s.srt' -L 'https://x/y?a=b&c=d' 2>&1", "curl mac")
+eq(cmd, "curl -s -S --max-time 30 -A 'SubtitleHub v0.9.0' -H 'Api-Key: K' -H 'Accept: application/json' --create-dirs -o '/t/it'\\''s.srt' -L 'https://x/y?a=b&c=d' 2>&1", "curl mac")
 cmd = SH.curl_cmd("windows", { url = "https://x/y?a=b&c=d", key = "K", body_file = "C:\\u\\b.json" })
-eq(cmd, 'curl.exe -s -S --max-time 30 -A "SubtitleHub v0.8.0" -H "Api-Key: K" -H "Accept: application/json" -H "Content-Type: application/json" --data-binary "@C:\\u\\b.json" "https://x/y?a=b&c=d" 2>&1', "curl windows")
+eq(cmd, 'curl.exe -s -S --max-time 30 -A "SubtitleHub v0.9.0" -H "Api-Key: K" -H "Accept: application/json" -H "Content-Type: application/json" --data-binary "@C:\\u\\b.json" "https://x/y?a=b&c=d" 2>&1', "curl windows")
 
 -- search with a fake runner
 local fake = '{"total_count":3,"data":[{"id":"1","attributes":{"language":"es","release":"Rel A","download_count":10,"files":[{"file_id":11,"file_name":"a"}]}},'
@@ -280,7 +280,7 @@ end)
 eq(m2, nil, "download json instead of file"); eq(io.open(target, "rb"), nil, "bad file removed")
 
 -- self update: versions, check, install with checks
-eq(SH.version_newer("0.10.0", "0.9.2"), true, "0.10.0 newer than 0.9.2"); eq(SH.version_newer("0.8.0", "0.8.0"), false, "same version"); eq(SH.version_newer("0.5.9", "0.8.0"), false, "older")
+eq(SH.version_newer("0.10.0", "0.9.2"), true, "0.10.0 newer than 0.9.2"); eq(SH.version_newer("0.9.0", "0.9.0"), false, "same version"); eq(SH.version_newer("0.5.9", "0.9.0"), false, "older")
 eq(SH.version_newer("1.0.0", "0.99.99"), true, "major")
 local up = SH.check_update(function(c) eq(c:find("api.github.com/repos/obywans/subtitle-hub/releases/latest", 1, true) ~= nil, true, "release url"); return '{"tag_name":"v9.9.9","html_url":"https://github.com/obywans/subtitle-hub/releases/tag/v9.9.9"}' end)
 eq(up.version, "9.9.9", "update found"); eq(up.tag, "v9.9.9", "tag")
@@ -346,7 +346,7 @@ local real_run = SH.run
 SH.run = function() return "" end -- no network at start (update check)
 activate()
 local function find_label(prefix) for _, wd in ipairs(widgets) do if wd.kind == "label" and wd.text:sub(1, #prefix) == prefix then return wd end end end
-eq(find_label("SubtitleHub V").text, "SubtitleHub V0.8.0 - free and open, no sign-up, no ads", "version shown")
+eq(find_label("SubtitleHub V").text, "SubtitleHub V0.9.0 - free and open, no sign-up, no ads", "version shown")
 local title_input, list_widget
 for _, wd in ipairs(widgets) do
   if wd.kind == "input" and wd.text == "sh-video" then title_input = wd end
@@ -411,6 +411,25 @@ SH.set_ui({ ui = "en" })
 buttons = {}
 activate()
 
+-- the real location of the script, and the restart command
+local sp = SH.self_path()
+eq(sp:match("subtitle%-hub%.lua$") ~= nil and SH.file_exists(sp), true, "self_path points to this script")
+local real_exec, exec_cmds = os.execute, {}
+os.execute = function(c) exec_cmds[#exec_cmds + 1] = c; return 0 end
+local fakevlc = TMP .. "sh-fakevlc" -- on Windows this is a folder; here the "\\vlc.exe" part makes a plain file name
+local ex = io.open(fakevlc .. "\\vlc.exe", "wb"); ex:write("x"); ex:close()
+local okw, whyw = SH.restart_vlc("windows", fakevlc, TMP)
+eq(okw, true, "windows restart started")
+local batf = io.open(TMP .. "\\subtitle-hub-restart.bat", "rb")
+local bat_text = batf and batf:read("*a") or ""; if batf then batf:close() end
+eq(bat_text:find('start "" "' .. fakevlc .. '\\vlc.exe"', 1, true) ~= nil, true, "bat starts vlc.exe"); eq(bat_text:find("ping -n 4", 1, true) ~= nil, true, "bat waits")
+eq(exec_cmds[#exec_cmds]:find("taskkill /F /IM vlc.exe", 1, true) ~= nil, true, "windows closes vlc")
+local nowin, nowhy = SH.restart_vlc("windows", TMP .. "/no-such-dir", TMP); eq(nowin, nil, "no vlc.exe: no restart"); eq(nowhy, "vlc.exe not found", "no vlc.exe message")
+SH.restart_vlc("darwin", "/x", TMP); eq(exec_cmds[#exec_cmds]:find("open -a VLC", 1, true) ~= nil and exec_cmds[#exec_cmds]:find('tell application "VLC" to quit', 1, true) ~= nil, true, "mac restart")
+SH.restart_vlc("linux", "/x", TMP); eq(exec_cmds[#exec_cmds]:find("pkill -x vlc", 1, true) ~= nil, true, "linux restart")
+os.execute = real_exec
+os.remove(TMP .. "\\subtitle-hub-restart.bat"); os.remove(fakevlc .. "\\vlc.exe")
+
 -- update window at start
 os.remove(TMP .. "/subtitle-hub.conf")
 SH.self_path = function() return TMP .. "/sh-self2.lua" end
@@ -425,7 +444,16 @@ dialog_titles = {}
 activate()
 eq(dialog_titles[#dialog_titles], "SubtitleHub update", "update window shown first")
 eq(find_label("New version: SubtitleHub V9.9.9") ~= nil, true, "update text")
+local restarted = false
+local real_restart = SH.restart_vlc
+SH.restart_vlc = function() restarted = true; return true end
+buttons["Update and restart VLC"]()
+eq(restarted, true, "Update and restart VLC restarts after installing")
+local fresh0 = io.open(TMP .. "/sh-self2.lua", "rb"); eq(fresh0:read("*a"), good, "restart button installed the file too"); fresh0:close()
+SH.restart_vlc = real_restart
+local o3 = io.open(TMP .. "/sh-self2.lua", "wb"); o3:write("old"); o3:close()
 buttons["Update now"]()
+eq(restarted, true, "Update now does not restart again")
 local fresh = io.open(TMP .. "/sh-self2.lua", "rb"); eq(fresh:read("*a"), good, "update button installed the file"); fresh:close()
 eq(#dialog_titles, 1, "no other window opened")
 buttons["Later"]()
