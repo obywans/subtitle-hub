@@ -2,6 +2,14 @@
 
 Versions follow Semantic Versioning. To release: update the version in `package.json`, move the notes below, then push a tag `vX.Y.Z`. The release workflow packs the VLC extension.
 
+## 0.12.0
+
+- **VLC extension, Settings:** new button "Test login" (checks the OpenSubtitles.com user and password and says if they are valid) and new button "Check for updates now" (says if you have the latest version, or opens the update window).
+- **VLC extension, main window:** the "Site" field is gone. The "Translate in SubtitleHub" button always opens the project web app.
+- **Skin:** in the Obi-Wan and Star Wars skins the title line is gold and the dedication is blue. VLC lets an extension change only text and colors of labels, so the skin cannot be more than that.
+- Texts in English, Spanish and Romanian.
+- Known: on Windows the OpenSubtitles.com search and download still open one short console window, because the service needs a header that VLC cannot send (tested: the key in the address gives 403).
+
 ## 0.11.2
 
 - **Community:** issue forms (bug report, propose a source), pull request template, a "Where to help" section in CONTRIBUTING, GitHub Discussions on, topics on the repository.

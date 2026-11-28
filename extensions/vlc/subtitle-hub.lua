@@ -11,7 +11,7 @@ License: MPL-2.0. Lua 5.1 to 5.5. VLC 4 is not tested.
 Install: see docs/vlc.md. Rule for this file: the top level only defines things. It reads no global.
 --]]
 
-local VERSION = "0.11.2"
+local VERSION = "0.12.0"
 -- Public key of the project owner (anonymous use is allowed on it, daily quota shared by all users).
 -- You can replace it in subtitle-hub.conf with a line: apikey=YOUR_KEY
 local DEFAULT_KEY = "TdJ4T4soAhlw9QhT8vjYP3z9J2l0RLIO"
@@ -1109,6 +1109,7 @@ local TR = {
     ["May the Force be with you."] = "Que la Fuerza te acompañe.", ["I have a bad feeling about this. "] = "Tengo un mal presentimiento sobre esto. ", ["These aren't the droids you're looking for."] = "Estos no son los droides que buscáis.", ["A new hope!"] = "¡Una nueva esperanza!", [" The Force is strong with this one."] = " La Fuerza es fuerte en este.",
     ["Skin"] = "Skin", ["Classic"] = "Clásico", ["Star Wars"] = "Star Wars", ["Obi-Wan Kenobi (dedication)"] = "Obi-Wan Kenobi (dedicatoria)",
     ["The Force will be with you. Always."] = "La Fuerza estará contigo. Siempre.", ["Dedicated to the master, Obi-Wan Kenobi. Hello there!"] = "Dedicado al maestro Obi-Wan Kenobi. Hello there!",
+    ["Test login"] = "Probar usuario y contraseña", ["Check for updates now"] = "Buscar actualización ahora", ["Type user and password first."] = "Escribe primero usuario y contraseña.", ["Testing..."] = "Probando...", ["Login OK. The user and password are valid."] = "Acceso correcto. El usuario y la contraseña son válidos.", ["Login failed: "] = "Falló el acceso: ", ["Could not check for updates: "] = "No se pudo buscar actualizaciones: ", ["You have the latest version: V"] = "Tienes la última versión: V",
     ["Update now"] = "Actualizar ahora", ["Update and restart VLC"] = "Actualizar y reiniciar VLC", ["Restarting VLC..."] = "Reiniciando VLC...", ["Could not restart VLC. Close and reopen it."] = "No se pudo reiniciar VLC. Ciérralo y ábrelo de nuevo.", ["Later"] = "Más tarde", ["Installing..."] = "Instalando...", ["Updated to V"] = "Actualizado a V",
     ["Close and reopen SubtitleHub."] = "Cierra y vuelve a abrir SubtitleHub.", ["Update failed."] = "Falló la actualización.", ["A backup (.bak) is kept."] = "Se guarda una copia de seguridad (.bak).",
     ["No video is playing."] = "No hay ningún vídeo en reproducción.", ["This is not a local file. Hash search is off."] = "No es un archivo local. La búsqueda por hash no está disponible.",
@@ -1144,6 +1145,7 @@ local TR = {
     ["May the Force be with you."] = "Fie ca Forța să fie cu tine.", ["I have a bad feeling about this. "] = "Am o presimțire proastă în legătură cu asta. ", ["These aren't the droids you're looking for."] = "Acestea nu sunt droizii pe care îi căutați.", ["A new hope!"] = "O nouă speranță!", [" The Force is strong with this one."] = " Forța este puternică în acesta.",
     ["Skin"] = "Skin", ["Classic"] = "Clasic", ["Star Wars"] = "Star Wars", ["Obi-Wan Kenobi (dedication)"] = "Obi-Wan Kenobi (dedicație)",
     ["The Force will be with you. Always."] = "Forța va fi cu tine. Mereu.", ["Dedicated to the master, Obi-Wan Kenobi. Hello there!"] = "Dedicat maestrului Obi-Wan Kenobi. Hello there!",
+    ["Test login"] = "Testează utilizatorul și parola", ["Check for updates now"] = "Caută actualizare acum", ["Type user and password first."] = "Scrie mai întâi utilizatorul și parola.", ["Testing..."] = "Se testează...", ["Login OK. The user and password are valid."] = "Autentificare reușită. Utilizatorul și parola sunt valide.", ["Login failed: "] = "Autentificare eșuată: ", ["Could not check for updates: "] = "Nu s-a putut verifica actualizarea: ", ["You have the latest version: V"] = "Ai ultima versiune: V",
     ["Update now"] = "Actualizează acum", ["Update and restart VLC"] = "Actualizează și repornește VLC", ["Restarting VLC..."] = "Se repornește VLC...", ["Could not restart VLC. Close and reopen it."] = "VLC nu a putut fi repornit. Închide-l și deschide-l din nou.", ["Later"] = "Mai târziu", ["Installing..."] = "Se instalează...", ["Updated to V"] = "Actualizat la V",
     ["Close and reopen SubtitleHub."] = "Închide și redeschide SubtitleHub.", ["Update failed."] = "Actualizarea a eșuat.", ["A backup (.bak) is kept."] = "Se păstrează o copie de siguranță (.bak).",
     ["No video is playing."] = "Niciun videoclip nu rulează.", ["This is not a local file. Hash search is off."] = "Nu este un fișier local. Căutarea după hash nu este disponibilă.",
@@ -1265,13 +1267,11 @@ end
 local function read_main()
   local c = {}
   for k, v in pairs(conf) do c[k] = v end
-  c.site = w.site:get_text()
+  c.site = DEFAULT_SITE
   c.to = w.to:get_text()
   c.lang = lang_code(w.lang, false)
   c.lang2 = lang_code(w.lang2, true)
   c.lang3 = lang_code(w.lang3, true)
-  if c.site == "" then c.site = DEFAULT_SITE end
-  if not SH.valid_site(c.site) then status(T("The site address must start with http:// or https:// and have no spaces.")); return nil end
   conf = c
   SH.save_conf(c)
   return c
@@ -1431,6 +1431,8 @@ local function fill_choice(widget, choices, current)
   for i, ch in ipairs(choices) do if i ~= first then widget:add_value(T(ch[2]), i) end end
 end
 
+local show_update
+
 local function show_config()
   if dlg then dlg:delete() end
   w = {}
@@ -1468,6 +1470,23 @@ local function show_config()
   dlg:add_label(T("Check for updates at start"), 1, 10, 1, 1)
   w.autoupdate = dlg:add_dropdown(2, 10, 2, 1)
   fill_choice(w.autoupdate, YESNO, conf.autoupdate)
+  w.msg = dlg:add_label("", 1, 15, 3, 1)
+  local function msg(t) w.msg:set_text(t); if dlg.update then dlg:update() end end
+  dlg:add_button(T("Test login"), function()
+    local user, pass = SH.trim(w.username:get_text()), w.password:get_text()
+    if user == "" or pass == "" then msg(T("Type user and password first.")); return end
+    local key = SH.trim(w.apikey:get_text())
+    if key == "" then key = DEFAULT_KEY end
+    msg(T("Testing..."))
+    local ok, err = SH.login(user, pass, key, vlc.config.userdatadir() .. "/subtitle-hub-body.json")
+    msg(ok and T("Login OK. The user and password are valid.") or (T("Login failed: ") .. tostring(err)))
+  end, 1, 13, 1, 1)
+  dlg:add_button(T("Check for updates now"), function()
+    msg(T("Testing..."))
+    local info, err = SH.check_update()
+    if info then show_update(info); return end
+    msg(err and (T("Could not check for updates: ") .. tostring(err)) or (T("You have the latest version: V") .. VERSION))
+  end, 2, 13, 2, 1)
   dlg:add_button(T("Save"), function()
     local c = {}
     for k, v in pairs(conf) do c[k] = v end
@@ -1489,9 +1508,9 @@ local function show_config()
     session.base = API
     SH.save_conf(c)
     show_main(T("Settings saved.") .. QS("May the Force be with you."))
-  end, 2, 13, 1, 1)
-  dlg:add_button(T("Back"), function() show_main() end, 3, 13, 1, 1)
-  dlg:add_label(T("Login is optional (more quota). SubtitleHub V") .. VERSION, 1, 14, 3, 1)
+  end, 2, 14, 1, 1)
+  dlg:add_button(T("Back"), function() show_main() end, 3, 14, 1, 1)
+  dlg:add_label(T("Login is optional (more quota). SubtitleHub V") .. VERSION, 1, 16, 3, 1)
 end
 
 -- Main window ---------------------------------------------------------------------------------
@@ -1535,15 +1554,17 @@ function show_main(message)
   dlg:add_button(T("Settings"), show_config, 3, 11, 2, 1)
   dlg:add_label(T("Translate to"), 1, 12, 1, 1)
   w.to = dlg:add_text_input(conf.to, 2, 12, 1, 1)
-  dlg:add_label(T("Site"), 3, 12, 1, 1)
-  w.site = dlg:add_text_input(conf.site, 4, 12, 1, 1)
   w.status = dlg:add_label("", 1, 13, 4, 1)
-  dlg:add_label("SubtitleHub V" .. VERSION .. T(" - free and open, no sign-up, no ads"), 1, 14, 4, 1)
-  dlg:add_label(skin == "obiwan" and T("Dedicated to the master, Obi-Wan Kenobi. Hello there!") or T("obywans — in honour of the master, Obi-Wan Kenobi. Hello there!"), 1, 15, 4, 1)
+  local title_line = "SubtitleHub V" .. VERSION .. T(" - free and open, no sign-up, no ads")
+  if skin ~= "classic" then title_line = '<b style="color:#c9a227">' .. title_line .. "</b>" end
+  dlg:add_label(title_line, 1, 14, 4, 1)
+  local ded = skin == "obiwan" and T("Dedicated to the master, Obi-Wan Kenobi. Hello there!") or T("obywans — in honour of the master, Obi-Wan Kenobi. Hello there!")
+  if skin ~= "classic" then ded = '<i style="color:#4a90d9">' .. ded .. "</i>" end
+  dlg:add_label(ded, 1, 15, 4, 1)
   status(message or (v and (select(2, SH.split_path(v.path or v.name or "")) or "") or T("No video is playing.")))
 end
 
-local function show_update(info)
+function show_update(info)
   if dlg then dlg:delete() end
   w = {}
   dlg = vlc.dialog(T("SubtitleHub update"))
