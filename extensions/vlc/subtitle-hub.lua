@@ -8,7 +8,7 @@ License: MPL-2.0. Written for Lua 5.1 (VLC 3). VLC 4 is not tested.
 Install: copy this file to the VLC "lua/extensions" folder (see docs/vlc.md).
 --]]
 
-local VERSION = "0.1.0"
+local VERSION = "0.1.1"
 local DEFAULT_SITE = "https://obywans.github.io/subtitle-hub/"
 local CHUNK = 65536
 local TWO32 = 4294967296
@@ -113,14 +113,46 @@ function SH.split_langs(s)
   return out
 end
 
--- Look for <video name>.<lang>.<ext> next to the video. Order: target language, then the preferred list.
-function SH.find_subtitle(video_path, langs, exists)
-  local dir, file = SH.split_path(video_path)
+local SUB_EXT = { "srt", "ass", "ssa", "vtt", "sub" }
+
+function SH.is_subtitle_path(p)
+  local ext = p:lower():match("%.(%w+)$")
+  for _, e in ipairs(SUB_EXT) do if ext == e then return true end end
+  return false
+end
+
+-- Remove spaces and quotes (Windows Explorer "Copy as path" adds quotes).
+function SH.clean_path(p)
+  p = (p or ""):gsub("^%s+", ""):gsub("%s+$", "")
+  return (p:gsub('^"(.*)"$', "%1"))
+end
+
+function SH.join(dir, name)
+  if dir:match("[/\\]$") then return dir .. name end
+  return dir .. "/" .. name
+end
+
+function SH.downloads_dir(os_name, getenv)
+  if os_name == "windows" then
+    local u = getenv("USERPROFILE")
+    return u and (u .. "\\Downloads") or nil
+  end
+  local h = getenv("HOME")
+  return h and (h .. "/Downloads") or nil
+end
+
+-- Look for <video name>.<lang>.<ext> in the given folders (default: the video folder).
+-- Order: for each folder, for each language in the list.
+function SH.find_subtitle(video_path, langs, exists, dirs)
+  local vdir, file = SH.split_path(video_path)
   local base = SH.strip_ext(file)
-  for _, lang in ipairs(langs) do
-    for _, ext in ipairs({ "srt", "ass", "ssa", "vtt", "sub" }) do
-      local cand = dir .. base .. "." .. lang .. "." .. ext
-      if exists(cand) then return cand end
+  dirs = dirs or { vdir }
+  for _, dir in ipairs(dirs) do
+    for _, lang in ipairs(langs) do
+      for _, ext in ipairs(SUB_EXT) do
+        local cand = SH.join(dir, base .. "." .. lang .. "." .. ext)
+        if exists(cand) then return cand end
+      end
     end
   end
   return nil

@@ -36,6 +36,7 @@ const en = {
   page: "Page", preview: "Preview", loadVideo: "Load a video to preview (stays on your device)",
   // sources
   osKey: "OpenSubtitles API key", osUser: "Username", osPass: "Password", osHelp: "You need your own free key from opensubtitles.com. The key stays in this browser.",
+  osNeedKey: "To search you need your own free API key. 1) Make an account at opensubtitles.com. 2) Create an API consumer at the link below. 3) Paste the key here. It stays in this browser.", osLink: "Open opensubtitles.com/consumers",
   osPrivacy: "Searching sends the title, the video hash and the languages to OpenSubtitles. The video and your files do not leave your device.",
   search: "Search", query: "Title", season: "Season", episode: "Episode", languages: "Languages (codes, comma)",
   results: "Results", use: "Use", hashMatch: "Exact match", fromVideo: "From VLC",
@@ -83,6 +84,7 @@ const es: Record<Key, string> = {
   start: "Inicio", end: "Fin", text: "Texto",
   page: "Página", preview: "Vista previa", loadVideo: "Carga un vídeo para la vista previa (se queda en tu dispositivo)",
   osKey: "Clave de API de OpenSubtitles", osUser: "Usuario", osPass: "Contraseña", osHelp: "Necesitas tu propia clave gratuita de opensubtitles.com. La clave se queda en este navegador.",
+  osNeedKey: "Para buscar necesitas tu propia clave de API gratuita. 1) Crea una cuenta en opensubtitles.com. 2) Crea un consumidor de API en el enlace de abajo. 3) Pega la clave aquí. Se queda en este navegador.", osLink: "Abrir opensubtitles.com/consumers",
   osPrivacy: "La búsqueda envía el título, el hash del vídeo y los idiomas a OpenSubtitles. El vídeo y tus archivos no salen de tu dispositivo.",
   search: "Buscar", query: "Título", season: "Temporada", episode: "Episodio", languages: "Idiomas (códigos, separados por coma)",
   results: "Resultados", use: "Usar", hashMatch: "Coincidencia exacta", fromVideo: "Desde VLC",

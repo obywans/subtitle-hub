@@ -33,6 +33,15 @@ local l = SH.split_langs("es, EN;pt-br"); eq(#l, 3, "langs n"); eq(l[1], "es", "
 eq(SH.find_subtitle("/v/Movie.mkv", { "es", "en" }, function(p) return p == "/v/Movie.en.srt" or p == "/v/Movie.es.vtt" end), "/v/Movie.es.vtt", "find prefers first lang")
 eq(SH.find_subtitle("/v/Movie.mkv", { "fr" }, function() return false end), nil, "find none")
 
+eq(SH.clean_path('  "C:\\a b\\x.srt" '), "C:\\a b\\x.srt", "clean quotes")
+eq(SH.is_subtitle_path("C:\\a\\x.SRT"), true, "ext srt")
+eq(SH.is_subtitle_path("C:\\a\\Downloads"), false, "folder")
+eq(SH.join("C:\\d\\", "a.srt"), "C:\\d\\a.srt", "join slash")
+eq(SH.join("/d", "a.srt"), "/d/a.srt", "join none")
+eq(SH.downloads_dir("windows", function(k) return k == "USERPROFILE" and "C:\\Users\\x" or nil end), "C:\\Users\\x\\Downloads", "dl win")
+eq(SH.downloads_dir("darwin", function(k) return k == "HOME" and "/Users/x" or nil end), "/Users/x/Downloads", "dl mac")
+eq(SH.find_subtitle("/v/Movie.mkv", { "es" }, function(p) return p == "/dl/Movie.es.srt" end, { "/v/", "/dl" }), "/dl/Movie.es.srt", "find in downloads")
+
 -- Hash: file of 200000 bytes, byte i = (i*7+3) % 256. The expected value comes from an independent BigInt script in Node.
 local tmp = (os.getenv("TMPDIR") or "/tmp") .. "/sh-hash-test.bin"
 local out = assert(io.open(tmp, "wb"))

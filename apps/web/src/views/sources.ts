@@ -131,7 +131,8 @@ export function sourcesView(): HTMLElement {
         catch (e) { toast(e instanceof Error ? e.message : String(e), "error"); } } }, t("use")),
       vlc ? h("button", { class: "btn primary", disabled: busyId === r.id + ":" + r.fileId, onclick: () => void getForVideo(r) }, t("saveNextToVideo")) : null)))) : null;
 
-  return h("section", {}, card,
+  const needKey = !s.osKey ? h("div", { class: "card", role: "alert" }, h("p", {}, t("osNeedKey")), h("a", { class: "btn primary", href: "https://www.opensubtitles.com/consumers", target: "_blank", rel: "noopener noreferrer" }, t("osLink"))) : null;
+  return h("section", {}, card, needKey,
     h("p", { class: "note" }, t("osHelp")), h("p", { class: "note" }, h("strong", {}, t("privacy") + ": "), t("osPrivacy")),
     h("div", { class: "toolbar" },
       inp("oskey", t("osKey"), s.osKey, (v) => { s.osKey = v.trim(); save(); }, "password"),

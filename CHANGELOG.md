@@ -2,7 +2,12 @@
 
 Versions follow Semantic Versioning. To release: update the version in `package.json`, move the notes below, then push a tag `vX.Y.Z`. The release workflow packs the VLC extension.
 
-## 0.1.0 (unreleased)
+## 0.1.1
+
+- VLC extension: "Load subtitle" also searches the Downloads folder and accepts a typed file or folder path.
+- Web app: clear steps when no OpenSubtitles key is set.
+
+## 0.1.0
 
 - Subtitle engine: read, write and convert SRT, VTT, ASS, SSA, SUB (MicroDVD) and SBV. Validate, shift, re-sync, find and replace, split, merge, undo and redo.
 - Web app: drag and drop, batch convert and translate, ZIP download, editor with preview, English and Spanish, light and dark theme.
