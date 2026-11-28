@@ -416,19 +416,20 @@ local sp = SH.self_path()
 eq(sp:match("subtitle%-hub%.lua$") ~= nil and SH.file_exists(sp), true, "self_path points to this script")
 local real_exec, exec_cmds = os.execute, {}
 os.execute = function(c) exec_cmds[#exec_cmds + 1] = c; return 0 end
-local fakevlc = TMP .. "sh-fakevlc" -- on Windows this is a folder; here the "\\vlc.exe" part makes a plain file name
+local fakevlc = TMP .. "/sh-fakevlc" -- on Windows this is a folder; here the "\\vlc.exe" part makes a plain file name
 local ex = io.open(fakevlc .. "\\vlc.exe", "wb"); ex:write("x"); ex:close()
-local okw, whyw = SH.restart_vlc("windows", fakevlc, TMP)
+local userd = TMP .. "/sh-ud" -- the ".bat" part below becomes a plain file name in TMP
+local okw, whyw = SH.restart_vlc("windows", fakevlc, userd)
 eq(okw, true, "windows restart started")
-local batf = io.open(TMP .. "\\subtitle-hub-restart.bat", "rb")
+local batf = io.open(userd .. "\\subtitle-hub-restart.bat", "rb")
 local bat_text = batf and batf:read("*a") or ""; if batf then batf:close() end
 eq(bat_text:find('start "" "' .. fakevlc .. '\\vlc.exe"', 1, true) ~= nil, true, "bat starts vlc.exe"); eq(bat_text:find("ping -n 4", 1, true) ~= nil, true, "bat waits")
 eq(exec_cmds[#exec_cmds]:find("taskkill /F /IM vlc.exe", 1, true) ~= nil, true, "windows closes vlc")
-local nowin, nowhy = SH.restart_vlc("windows", TMP .. "/no-such-dir", TMP); eq(nowin, nil, "no vlc.exe: no restart"); eq(nowhy, "vlc.exe not found", "no vlc.exe message")
+local nowin, nowhy = SH.restart_vlc("windows", TMP .. "/no-such-dir", userd); eq(nowin, nil, "no vlc.exe: no restart"); eq(nowhy, "vlc.exe not found", "no vlc.exe message")
 SH.restart_vlc("darwin", "/x", TMP); eq(exec_cmds[#exec_cmds]:find("open -a VLC", 1, true) ~= nil and exec_cmds[#exec_cmds]:find('tell application "VLC" to quit', 1, true) ~= nil, true, "mac restart")
 SH.restart_vlc("linux", "/x", TMP); eq(exec_cmds[#exec_cmds]:find("pkill -x vlc", 1, true) ~= nil, true, "linux restart")
 os.execute = real_exec
-os.remove(TMP .. "\\subtitle-hub-restart.bat"); os.remove(fakevlc .. "\\vlc.exe")
+os.remove(userd .. "\\subtitle-hub-restart.bat"); os.remove(fakevlc .. "\\vlc.exe")
 
 -- update window at start
 os.remove(TMP .. "/subtitle-hub.conf")
