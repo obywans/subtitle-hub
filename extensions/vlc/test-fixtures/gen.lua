@@ -2,7 +2,8 @@
 local M = {}
 function M.srt(lines)
   local seed = 12345
-  local function rnd(n) seed = (seed * 1103515245 + 12345) % 2147483648; return seed % n + 1 end
+  -- Park-Miller: the product stays below 2^53, so the result is the same in Lua 5.1 (doubles) and 5.4 (integers).
+  local function rnd(n) seed = (seed * 16807) % 2147483647; return seed % n + 1 end
   local words = { "hello", "world", "subtitle", "movie", "night", "street", "ñandú", "¿qué?", "señor", "dream", "river", "light", "time", "again", "never", "home" }
   local t = {}
   for i = 1, lines do
