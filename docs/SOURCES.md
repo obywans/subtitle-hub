@@ -53,9 +53,8 @@ A judgment call, open to veto: YTS-Subs gives its ZIP address in a Base64 `data-
 
 ## Needs on your computer
 
-- `curl`: all sources.
-- `unzip` (macOS and Linux) or `tar` (Windows 10 and later): YTS-Subs, because its files are ZIP. macOS has `unzip`. Some Linux systems do not: install it. The Windows `tar` path is not tested.
-
+- `curl`: only for OpenSubtitles.com (header and POST). The other sources use VLC's own request, so no console window opens on Windows.
+- Nothing else. The extension reads ZIP files itself (plain Lua), so no `unzip` or `tar` is needed.
 ## How YTS-Subs works here
 
 The extension looks for the movie by title on yts-subs.com, picks the one whose title is the same (or the first), lists the subtitles in your languages, and downloads the ZIP from the site's own host. It checks the address before it runs `curl`. It does not use any hidden or private interface: it reads the same public pages as a browser.

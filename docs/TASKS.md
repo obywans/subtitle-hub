@@ -8,7 +8,8 @@
 - [x] OpenSubtitles search and download tested with a real key through curl on macOS (2026-11-28).
 - [x] macOS test in a real VLC 3.0.24 window: dialog, search by name, download, auto-load (2026-11-28).
 - [ ] More sources: analyze the sites marked "not analyzed yet" in docs/SOURCES.md. Check terms first. Retry Podnapisi.
-- [ ] Test the Windows `tar` path for ZIP files (YTS-Subs).
+- [ ] Windows 11: confirm that no console window opens for Gestdown, YTS-Subs, GuessIt and the update check, and that OpenSubtitles.com opens one short window per action.
+- [ ] Find a way to call OpenSubtitles.com without a program (would remove the last console windows).
 - [ ] Verify the Gestdown language names other than English and Spanish.
 - [ ] Windows 11 test of the new extension (curl, dialog, list, download).
 - [ ] Search by hash inside a real VLC window.

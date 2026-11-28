@@ -65,9 +65,9 @@ eq(SH.search_url({ query = "The Matrix", languages = "en", season = 1, episode =
    "https://api.opensubtitles.com/api/v1/subtitles?episode_number=2&languages=en&query=the+matrix&season_number=1", "search_url sorted")
 eq(SH.search_url({ hash = "ABCDEF0123456789", languages = "pt-br" }), "https://api.opensubtitles.com/api/v1/subtitles?languages=pt-br&moviehash=abcdef0123456789", "search_url hash")
 local cmd = SH.curl_cmd("darwin", { url = "https://x/y?a=b&c=d", key = "K", out_file = "/t/it's.srt", follow = true })
-eq(cmd, "curl -s -S --max-time 30 -A 'SubtitleHub v0.6.0' -H 'Api-Key: K' -H 'Accept: application/json' --create-dirs -o '/t/it'\\''s.srt' -L 'https://x/y?a=b&c=d' 2>&1", "curl mac")
+eq(cmd, "curl -s -S --max-time 30 -A 'SubtitleHub v0.7.0' -H 'Api-Key: K' -H 'Accept: application/json' --create-dirs -o '/t/it'\\''s.srt' -L 'https://x/y?a=b&c=d' 2>&1", "curl mac")
 cmd = SH.curl_cmd("windows", { url = "https://x/y?a=b&c=d", key = "K", body_file = "C:\\u\\b.json" })
-eq(cmd, 'curl.exe -s -S --max-time 30 -A "SubtitleHub v0.6.0" -H "Api-Key: K" -H "Accept: application/json" -H "Content-Type: application/json" --data-binary "@C:\\u\\b.json" "https://x/y?a=b&c=d" 2>&1', "curl windows")
+eq(cmd, 'curl.exe -s -S --max-time 30 -A "SubtitleHub v0.7.0" -H "Api-Key: K" -H "Accept: application/json" -H "Content-Type: application/json" --data-binary "@C:\\u\\b.json" "https://x/y?a=b&c=d" 2>&1', "curl windows")
 
 -- search with a fake runner
 local fake = '{"total_count":3,"data":[{"id":"1","attributes":{"language":"es","release":"Rel A","download_count":10,"files":[{"file_id":11,"file_name":"a"}]}},'
@@ -108,7 +108,7 @@ eq(bad, nil, "login fail"); eq(why, "Error, invalid username/password", "login m
 SH.session.token = nil; SH.session.base = "https://api.opensubtitles.com/api/v1"
 
 -- GuessIt
-local g = SH.guessit("The.Show.S02E05.mkv", "K", function(c) eq(c:find("utilities/guessit?filename=The.Show.S02E05.mkv", 1, true) ~= nil, true, "guessit url"); return '{"title":"The Show","season":2,"episode":5,"year":2020}' end)
+local g = SH.guessit("The.Show.S02E05.mkv", "K", function(c) eq(c:find("utilities/guessit?api_key=", 1, true) ~= nil and c:find("&filename=The.Show.S02E05.mkv", 1, true) ~= nil, true, "guessit url"); return '{"title":"The Show","season":2,"episode":5,"year":2020}' end)
 eq(g.title, "The Show", "guessit title"); eq(g.season, 2, "guessit season"); eq(g.episode, 5, "guessit episode")
 eq(SH.guessit("x.mkv", "K", function() return "" end), nil, "guessit offline")
 
@@ -142,6 +142,13 @@ local vs = SH.gd_search({ query = "The Office UK", season = 1, episode = 2 }, { 
   return "Couldn't find show"
 end)
 eq(#vs, 1, "gd finds The Office (UK) from The Office UK"); eq(#variant_urls >= 3, true, "gd tried the plain title first")
+local empty_first = SH.gd_search({ query = "The Office UK", season = 1, episode = 2 }, { "es" }, function(c)
+  if c:find("/shows/search/The%20Office%20UK", 1, true) then return "" end -- VLC stream: 404 gives no body
+  if c:find("/shows/search/The%20Office%20%28UK%29", 1, true) then return '{"shows":[{"id":"S1","name":"The Office (UK)"}]}' end
+  if c:find("/subtitles/get/S1/1/2/Spanish", 1, true) then return '{"matchingSubtitles":[{"subtitleId":"Z","version":"v","downloadUri":"/subtitles/download/Z"}]}' end
+  return ""
+end)
+eq(#empty_first, 1, "gd: an empty answer for the first name tries the next one")
 local no_s, no_note = SH.gd_search({ query = "Movie" }, { "es" }, gd_runner)
 eq(#no_s, 0, "gd skips movies"); eq(no_note, nil, "gd silent for movies")
 local half_s, half_note = SH.gd_search({ query = "Show", season = 2 }, { "es" }, gd_runner)
@@ -177,29 +184,58 @@ eq(yts_urls[2]:find("/movie-imdb/tt222", 1, true) ~= nil, true, "yts picked the 
 eq(SH.result_label(ys[1]), "YT [es] The Matrix - Ana  (0 dl, 2.0/10)", "yts label")
 local ytv = SH.yts_search({ query = "The Office", season = 1, episode = 1 }, { "es" }, function() error("must not run for series") end)
 eq(#ytv, 0, "yts skips series")
--- download: page -> data-link -> zip -> unzip -> copy
-local ytmp = TMP .. "/sh-yts-tmp"
-os.execute("mkdir -p '" .. ytmp .. "'")
+-- ZIP reader in plain Lua (no program started)
+local gen = dofile("extensions/vlc/test-fixtures/gen.lua")
+local function slurp(p) local f = assert(io.open(p, "rb")); local d = f:read("*a"); f:close(); return d end
+local zdef, zsto = slurp("extensions/vlc/test-fixtures/sample.zip"), slurp("extensions/vlc/test-fixtures/stored.zip")
+local zname, zdata = SH.zip_first_srt(zdef)
+eq(zname, "sample.srt", "zip name"); eq(zdata, gen.srt(1500), "inflate gives the exact text (deflate, dynamic blocks)")
+local sname, sdata = SH.zip_first_srt(zsto)
+eq(sname, "small.srt", "stored zip name"); eq(sdata, gen.srt(3), "stored entry")
+local bad, why = SH.zip_first_srt("not a zip at all"); eq(bad, nil, "not a zip"); eq(why, "Not a ZIP file.", "not a zip message")
+local cut, cwhy = SH.zip_first_srt(zdef:sub(1, 5000) .. zdef:sub(-200)); eq(cut, nil, "damaged zip does not crash")
+eq(SH.inflate("\1\5\0\250\255hello", 1), "hello", "inflate stored block")
+
+-- YTS download: page -> data-link -> ZIP bytes -> .srt, with no program
 local ytarget = TMP .. "/sh-yts.srt"
 os.remove(ytarget)
-local steps = {}
-local ymsg, yerr = SH.yts_download(ys[1], ytarget, ytmp, function(c)
-  steps[#steps + 1] = c
+local zip_url_seen = false
+local ymsg, yerr = SH.yts_download(ys[1], ytarget, function(c)
   if c:find("/subtitles/the-matrix-1999-spanish-yify-5", 1, true) then return '<a id="btn-download-subtitle" data-link="' .. "aHR0cHM6Ly9zdWJ0aXRsZXMueXRzLXN1YnMuY29tL3N1YnRpdGxlcy94LnppcA==" .. '">' end
-  if c:find("https://subtitles.yts-subs.com/subtitles/x.zip", 1, true) then local o = io.open(c:match("%-o '([^']+)'"), "wb"); o:write("zipdata"); o:close(); return "" end
-  if c:find("unzip -Z1", 1, true) then return "Movie-Spanish.srt\n" end
-  if c:find("unzip -o", 1, true) then os.execute("mkdir -p '" .. ytmp .. "/yts-unzipped'"); local o = io.open(ytmp .. "/yts-unzipped/Movie-Spanish.srt", "wb"); o:write("1\n00:00:01,000 --> 00:00:02,000\nHola\n"); o:close(); return "" end
+  if c:find("https://subtitles.yts-subs.com/subtitles/x.zip", 1, true) then zip_url_seen = true; return zdef end
   return ""
 end)
-eq(ymsg, "Downloaded from YTS-Subs", "yts download ok"); eq(yerr, nil, "yts no error")
-local yf = io.open(ytarget, "rb"); local ytext = yf and yf:read("*a") or ""; if yf then yf:close() end
-eq(ytext, "1\n00:00:01,000 --> 00:00:02,000\nHola\n", "yts file copied")
+eq(ymsg, "Downloaded from YTS-Subs", "yts download ok"); eq(yerr, nil, "yts no error"); eq(zip_url_seen, true, "zip fetched")
+eq(slurp(ytarget), gen.srt(1500), "yts file written")
 os.remove(ytarget)
-local bad1, e1 = SH.yts_download(ys[1], ytarget, ytmp, function() return "<html>no link</html>" end)
+local bad1, e1 = SH.yts_download(ys[1], ytarget, function() return "<html>no link</html>" end)
 eq(bad1, nil, "yts no link"); eq(e1, "YTS-Subs: no download link found.", "yts no link message")
-os.execute("rm -rf '" .. ytmp .. "'")
-local evil = SH.yts_download(ys[1], ytarget, ytmp, function(c) if c:find("/subtitles/", 1, true) then return '<a data-link="' .. "aHR0cHM6Ly9ldmlsLmV4YW1wbGUvJDtybSAteC56aXA=" .. '">' end return "" end)
+local evil = SH.yts_download(ys[1], ytarget, function(c) if c:find("/subtitles/", 1, true) then return '<a data-link="' .. "aHR0cHM6Ly9ldmlsLmV4YW1wbGUvJDtybSAteC56aXA=" .. '">' end return "" end)
 eq(evil, nil, "yts rejects foreign or odd download hosts")
+local notzip = SH.yts_download(ys[1], ytarget, function(c) if c:find("/subtitles/the-matrix", 1, true) then return '<a data-link="' .. "aHR0cHM6Ly9zdWJ0aXRsZXMueXRzLXN1YnMuY29tL3N1YnRpdGxlcy94LnppcA==" .. '">' end return "<html>blocked</html>" end)
+eq(notzip, nil, "yts: html instead of zip")
+
+-- no console window: with VLC's own stream, no program is started
+do
+  local real_stream, real_run2 = vlc.stream, SH.run
+  local urls = {}
+  vlc.stream = function(url)
+    urls[#urls + 1] = url
+    if url:find("/missing", 1, true) then return nil, "Error when opening stream" end
+    local chunks = { "ab", "cd", 0 } -- VLC may answer 0 at the end
+    local i = 0
+    return { read = function(self, n) i = i + 1; return chunks[i] end }
+  end
+  SH.run = function() error("a program must not be started") end
+  eq(SH.get("https://x/y"), "abcd", "get through vlc.stream, end marked by 0")
+  eq(SH.get("https://x/missing"), nil, "get: stream error gives nil")
+  local gf = TMP .. "/sh-stream-file.txt"
+  eq(SH.get_file("https://x/y", gf), true, "get_file through vlc.stream"); eq(slurp(gf), "abcd", "get_file content"); os.remove(gf)
+  local g2, g2err = SH.get_file("https://x/missing", gf); eq(g2, nil, "get_file error")
+  local up2 = SH.check_update(nil, "0.0.1")
+  eq(up2, nil, "check_update uses the stream (answer is not JSON here)")
+  vlc.stream, SH.run = real_stream, real_run2
+end
 
 -- one list from several sources
 local both_runner = function(c)
@@ -241,7 +277,7 @@ end)
 eq(m2, nil, "download json instead of file"); eq(io.open(target, "rb"), nil, "bad file removed")
 
 -- self update: versions, check, install with checks
-eq(SH.version_newer("0.10.0", "0.9.2"), true, "0.10.0 newer than 0.9.2"); eq(SH.version_newer("0.6.0", "0.6.0"), false, "same version"); eq(SH.version_newer("0.5.9", "0.6.0"), false, "older")
+eq(SH.version_newer("0.10.0", "0.9.2"), true, "0.10.0 newer than 0.9.2"); eq(SH.version_newer("0.7.0", "0.7.0"), false, "same version"); eq(SH.version_newer("0.5.9", "0.7.0"), false, "older")
 eq(SH.version_newer("1.0.0", "0.99.99"), true, "major")
 local up = SH.check_update(function(c) eq(c:find("api.github.com/repos/obywans/subtitle-hub/releases/latest", 1, true) ~= nil, true, "release url"); return '{"tag_name":"v9.9.9","html_url":"https://github.com/obywans/subtitle-hub/releases/tag/v9.9.9"}' end)
 eq(up.version, "9.9.9", "update found"); eq(up.tag, "v9.9.9", "tag")
@@ -307,7 +343,7 @@ local real_run = SH.run
 SH.run = function() return "" end -- no network at start (update check)
 activate()
 local function find_label(prefix) for _, wd in ipairs(widgets) do if wd.kind == "label" and wd.text:sub(1, #prefix) == prefix then return wd end end end
-eq(find_label("SubtitleHub V").text, "SubtitleHub V0.6.0 - free and open, no sign-up, no ads", "version shown")
+eq(find_label("SubtitleHub V").text, "SubtitleHub V0.7.0 - free and open, no sign-up, no ads", "version shown")
 local title_input, list_widget
 for _, wd in ipairs(widgets) do
   if wd.kind == "input" and wd.text == "sh-video" then title_input = wd end
@@ -349,6 +385,7 @@ os.remove(video)
 SH.run = real_run
 
 -- update window at start
+os.remove(TMP .. "/subtitle-hub.conf")
 SH.self_path = function() return TMP .. "/sh-self2.lua" end
 local o2 = io.open(TMP .. "/sh-self2.lua", "wb"); o2:write("old"); o2:close()
 SH.run = function(c)
@@ -367,6 +404,27 @@ eq(#dialog_titles, 1, "no other window opened")
 buttons["Later"]()
 eq(dialog_titles[#dialog_titles], "SubtitleHub", "Later opens the main window")
 os.remove(TMP .. "/sh-self2.lua"); os.remove(TMP .. "/sh-self2.lua.bak")
+-- settings round trip, including keys with an underscore (source_os ...)
+os.remove(TMP .. "/subtitle-hub.conf")
+local rc = SH.load_conf()
+rc.source_os, rc.source_yts, rc.lang2, rc.removetags = "no", "no", "en", "yes"
+SH.save_conf(rc)
+local rc2 = SH.load_conf()
+eq(rc2.source_os, "no", "source_os survives save and load"); eq(rc2.source_yts, "no", "source_yts survives"); eq(rc2.source_gd, "yes", "source_gd keeps its value")
+eq(rc2.lang2, "en", "lang2 survives"); eq(rc2.removetags, "yes", "removetags survives")
+os.remove(TMP .. "/subtitle-hub.conf")
+
+-- offline: one failed check, then no new check for an hour
+os.remove(TMP .. "/subtitle-hub.conf")
+local calls_n = 0
+SH.run = function(c) if c:find("releases/latest", 1, true) then calls_n = calls_n + 1 end return "" end
+activate()
+eq(calls_n, 1, "first start checks"); eq(SH.load_conf().updfail ~= "0", true, "failure remembered")
+activate()
+eq(calls_n, 1, "second start within an hour does not check again")
+local cf0 = io.open(TMP .. "/subtitle-hub.conf", "w"); cf0:write("updfail=" .. tostring(os.time() - 4000) .. "\n"); cf0:close()
+activate()
+eq(calls_n, 2, "an hour later it checks again")
 -- no popup when the check is off or there is no newer version
 os.remove(TMP .. "/subtitle-hub.conf")
 local cf = io.open(TMP .. "/subtitle-hub.conf", "w"); cf:write("autoupdate=no\n"); cf:close()

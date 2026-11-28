@@ -2,6 +2,15 @@
 
 Versions follow Semantic Versioning. To release: update the version in `package.json`, move the notes below, then push a tag `vX.Y.Z`. The release workflow packs the VLC extension.
 
+## 0.7.0
+
+- **Windows: no more console windows for most actions.** The extension no longer starts `cmd` or `curl` for: the update check and update, GuessIt, Gestdown and YTS-Subs. VLC makes those requests itself. The ZIP files of YTS-Subs are unpacked by the extension in plain Lua (no `unzip`, no `tar`).
+- OpenSubtitles.com still needs `curl` (header and POST): one short window per search and per download on Windows. It can be turned off in Settings.
+- Fix: settings whose name has an underscore (`source_os`, `source_gd`, `source_yts`) were saved but never read. Turning a source off now works.
+- Fix: Gestdown search tried only the first show name when VLC gets an HTTP 404 (no body). It now tries the next names.
+- The update check waits one hour after a failed check (offline), because VLC's own request has no time limit.
+- Checked in real VLC 3.0.24 with `io.popen` and `os.execute` disabled: update check, GuessIt, Gestdown search and download, YTS-Subs search and download (ZIP) all work without starting a program.
+
 ## 0.6.0
 
 - Automatic update check. When the extension opens, it asks GitHub for the latest release. If it is newer, a window "SubtitleHub update" offers "Update now" (one click: download, checks, backup, replace) or "Later". Can be turned off in Settings.

@@ -11,7 +11,7 @@ License: MPL-2.0. Lua 5.1 to 5.5. VLC 4 is not tested.
 Install: see docs/vlc.md. Rule for this file: the top level only defines things. It reads no global.
 --]]
 
-local VERSION = "0.6.0"
+local VERSION = "0.7.0"
 -- Public key of the project owner (anonymous use is allowed on it, daily quota shared by all users).
 -- You can replace it in subtitle-hub.conf with a line: apikey=YOUR_KEY
 local DEFAULT_KEY = "TdJ4T4soAhlw9QhT8vjYP3z9J2l0RLIO"
@@ -295,6 +295,67 @@ function SH.run(cmd, os_name)
   return out
 end
 
+-- Network without a console window ---------------------------------------------------------------
+-- On Windows every program started from Lua (cmd, curl) flashes a console window. So GET requests that need no
+-- header go through VLC itself (vlc.stream). Only the OpenSubtitles.com calls (header and POST) still use curl.
+
+local function stream_read(url)
+  if not (vlc and vlc.stream) then return nil end
+  local s = vlc.stream(url)
+  if not s then return nil end
+  local parts = {}
+  while true do
+    local c = s:read(65536)
+    if not c or c == 0 or c == "" then break end
+    parts[#parts + 1] = c
+  end
+  return table.concat(parts)
+end
+
+-- Make a folder (and its parents). Uses VLC, no program, when it can.
+function SH.mkdir_p(path)
+  if vlc and vlc.io and vlc.io.mkdir then
+    local acc = path:match("^(%a:[/\\])") or (path:sub(1, 1) == "/" and "/" or "")
+    for part in path:sub(#acc + 1):gmatch("[^/\\]+") do
+      acc = acc .. part
+      pcall(vlc.io.mkdir, acc, "0755")
+      acc = acc .. "/"
+    end
+    return
+  end
+  local os_name = SH.os_name()
+  os.execute(os_name == "windows" and ('mkdir "' .. path .. '" 2>nul') or ("mkdir -p " .. SH.q(path, os_name)))
+end
+
+-- GET a text or binary body. runner nil: use VLC (no window). runner given (tests, command line): use curl through it.
+-- Returns the body, or nil.
+function SH.get(url, runner, o)
+  o = o or {}
+  if not runner and vlc and vlc.stream then return stream_read(url) end
+  runner = runner or SH.run
+  local os_name = SH.os_name()
+  return runner(SH.curl_cmd(os_name, { url = url, accept = o.accept, follow = true, timeout = o.timeout }), os_name)
+end
+
+-- GET a file to disk. Same rule as SH.get. Returns true, or nil and a message.
+function SH.get_file(url, target, runner, timeout)
+  if not runner and vlc and vlc.stream then
+    local body = stream_read(url)
+    if not body or #body == 0 then return nil, "no data" end
+    SH.mkdir_p((SH.split_path(target)))
+    local f = io.open(target, "wb")
+    if not f then return nil, "cannot write " .. target end
+    f:write(body)
+    f:close()
+    return true
+  end
+  runner = runner or SH.run
+  local os_name = SH.os_name()
+  local got = runner(SH.curl_cmd(os_name, { url = url, out_file = target, follow = true, timeout = timeout or 60, accept = "*/*" }), os_name)
+  if not SH.file_exists(target) then return nil, SH.trim(got or ""):sub(1, 120) end
+  return true
+end
+
 -- API ----------------------------------------------------------------------------------------
 
 local session = { base = API, token = nil }
@@ -374,10 +435,9 @@ end
 
 -- GuessIt (OpenSubtitles utility): title, year, season, episode from a file name. Returns a table or nil.
 function SH.guessit(filename, key, runner)
-  runner = runner or SH.run
-  local os_name = SH.os_name()
-  local url = API .. "/utilities/guessit?filename=" .. SH.query_encode(filename)
-  local out = runner(SH.curl_cmd(os_name, { url = url, key = key or DEFAULT_KEY }), os_name)
+  -- The key goes in the address (this endpoint accepts it), so VLC can ask without a console window.
+  local url = API .. "/utilities/guessit?api_key=" .. (key or DEFAULT_KEY) .. "&filename=" .. SH.query_encode(filename)
+  local out = SH.get(url, runner)
   if not out or out == "" then return nil end
   local ok, j = pcall(SH.json_decode, out)
   if not ok or type(j) ~= "table" or not j.title then return nil end
@@ -441,9 +501,9 @@ function SH.os_download(r, target_path, key, body_file, runner)
   if not out or out == "" then return nil, "No answer. Is curl installed and are you online?" end
   local ok, j = pcall(SH.json_decode, out)
   if not ok or type(j) ~= "table" or not j.link then return nil, api_error(out) end
-  local got = runner(SH.curl_cmd(os_name, { url = j.link, out_file = target_path, follow = true, timeout = 60 }), os_name)
-  local f = io.open(target_path, "rb")
-  if not f then return nil, "Download failed: " .. SH.trim(got or ""):sub(1, 160) end
+  local got, gerr = SH.get_file(j.link, target_path, runner, 60)
+  local f = got and io.open(target_path, "rb")
+  if not f then return nil, "Download failed: " .. tostring(gerr) end
   local head = f:read(64) or ""
   f:close()
   if #head == 0 or head:sub(1, 1) == "{" then os.remove(target_path); return nil, "The server did not send a subtitle file." end
@@ -464,8 +524,6 @@ local function norm_title(s) return (s or ""):lower():gsub("[^%w]+", " "):gsub("
 
 -- Search by show name, season and episode. Returns a list (maybe empty) and a note, or nil and a message.
 function SH.gd_search(p, prefs, runner)
-  runner = runner or SH.run
-  local os_name = SH.os_name()
   if not p.query or p.query == "" then return {}, nil end
   if not p.season and not p.episode then return {}, nil end -- a movie: Gestdown covers series only
   if not p.season or not p.episode then return {}, "Gestdown needs both season and episode." end
@@ -478,15 +536,15 @@ function SH.gd_search(p, prefs, runner)
   if shorter then candidates[#candidates + 1] = shorter end
   local show, last_note
   for _, name in ipairs(candidates) do
-    local out = runner(SH.curl_cmd(os_name, { url = GD .. "/shows/search/" .. SH.url_encode(name) }), os_name)
-    if not out or out == "" then return nil, "Gestdown: no answer." end
-    local ok, j = pcall(SH.json_decode, out)
+    -- VLC's own request gives nothing (no body) for an HTTP 404, so an empty answer means "try the next name".
+    local out = SH.get(GD .. "/shows/search/" .. SH.url_encode(name), runner)
+    local ok, j = pcall(SH.json_decode, out or "")
     if ok and type(j) == "table" and type(j.shows) == "table" and #j.shows > 0 then
       for _, s in ipairs(j.shows) do if norm_title(s.name) == norm_title(name) then show = s; break end end
       show = show or j.shows[1]
       break
     end
-    last_note = "Gestdown: " .. SH.trim(out):sub(1, 80)
+    last_note = (out and out ~= "") and ("Gestdown: " .. SH.trim(out):sub(1, 80)) or "Gestdown: show not found."
   end
   if not show then return {}, last_note or "Gestdown: show not found." end
   local list, note, seen = {}, nil, {}
@@ -495,7 +553,7 @@ function SH.gd_search(p, prefs, runner)
     if name and not seen[code] then
       seen[code] = true
       local url = GD .. "/subtitles/get/" .. show.id .. "/" .. math.floor(p.season) .. "/" .. math.floor(p.episode) .. "/" .. SH.url_encode(name)
-      local o2 = runner(SH.curl_cmd(os_name, { url = url }), os_name)
+      local o2 = SH.get(url, runner)
       local ok2, j2 = pcall(SH.json_decode, o2 or "")
       if ok2 and type(j2) == "table" and type(j2.matchingSubtitles) == "table" then
         for _, s in ipairs(j2.matchingSubtitles) do
@@ -512,12 +570,10 @@ function SH.gd_search(p, prefs, runner)
 end
 
 function SH.gd_download(r, target_path, runner)
-  runner = runner or SH.run
-  local os_name = SH.os_name()
   if type(r.download_uri) ~= "string" or r.download_uri:sub(1, 1) ~= "/" then return nil, "No download address." end
-  local got = runner(SH.curl_cmd(os_name, { url = GD .. r.download_uri, out_file = target_path, follow = true, timeout = 60 }), os_name)
-  local f = io.open(target_path, "rb")
-  if not f then return nil, "Download failed: " .. SH.trim(got or ""):sub(1, 160) end
+  local got, gerr = SH.get_file(GD .. r.download_uri, target_path, runner, 60)
+  local f = got and io.open(target_path, "rb")
+  if not f then return nil, "Download failed: " .. tostring(gerr) end
   local head = f:read(64) or ""
   f:close()
   if #head == 0 or head:sub(1, 1) == "{" or head:lower():find("too many requests", 1, true) then
@@ -556,17 +612,15 @@ function SH.b64decode(s)
   return table.concat(out)
 end
 
-local function html_get(runner, os_name, url)
-  return runner(SH.curl_cmd(os_name, { url = url, accept = "text/html", follow = true }), os_name)
+local function html_get(runner, url)
+  return SH.get(url, runner, { accept = "text/html" })
 end
 
 -- Search by title. Finds the movie page, then lists its subtitles in the wanted languages.
 function SH.yts_search(p, prefs, runner)
-  runner = runner or SH.run
-  local os_name = SH.os_name()
   if not p.query or p.query == "" then return {}, "YTS-Subs needs a title." end
   if p.season or p.episode then return {}, nil end -- movies only
-  local page = html_get(runner, os_name, YTS .. "/search/" .. SH.url_encode(p.query))
+  local page = html_get(runner, YTS .. "/search/" .. SH.url_encode(p.query))
   if not page or page == "" then return nil, "YTS-Subs: no answer." end
   -- Pick the movie whose title is the same as the query. Otherwise the first one.
   local want = norm_title(p.query)
@@ -576,7 +630,7 @@ function SH.yts_search(p, prefs, runner)
     if norm_title(title) == want then imdb = id; break end
   end
   if not imdb then return {}, "YTS-Subs: movie not found." end
-  local movie = html_get(runner, os_name, YTS .. "/movie-imdb/" .. imdb)
+  local movie = html_get(runner, YTS .. "/movie-imdb/" .. imdb)
   if not movie or movie == "" then return nil, "YTS-Subs: no answer." end
   local wanted = {}
   for i, code in ipairs(prefs or {}) do if YTS_LANG[code] then wanted[YTS_LANG[code]:lower()] = code end end
@@ -596,55 +650,174 @@ function SH.yts_search(p, prefs, runner)
   return list, nil
 end
 
--- List the files in a ZIP and extract them to a folder. Returns the path of the first .srt, or nil and a message.
-function SH.unzip_srt(zip, dir, runner)
-  runner = runner or SH.run
-  local os_name = SH.os_name()
-  local q = function(s) return SH.q(s, os_name) end
-  local list_cmd = os_name == "windows" and ("tar -tf " .. q(zip) .. " 2>&1") or ("unzip -Z1 " .. q(zip) .. " 2>&1")
-  local names = runner(list_cmd, os_name) or ""
-  local srt
-  for line in names:gmatch("[^\r\n]+") do
-    if not srt and line:lower():match("%.srt$") and not line:match("^__MACOSX") then srt = line end
+-- ZIP reader in plain Lua (inflate, RFC 1951). No program is started, so no console window opens. ----------------
+local function u16(s, p) local a, b = s:byte(p, p + 1); return a + b * 256 end
+local function u32(s, p) local a, b, c, d = s:byte(p, p + 3); return a + b * 256 + c * 65536 + d * 16777216 end
+
+local LBASE = { 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258 }
+local LEXT = { 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0 }
+local DBASE = { 1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193, 257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577 }
+local DEXT = { 0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13 }
+local CLORDER = { 16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15 }
+
+-- Huffman table from code lengths (lengths[1..n] belong to symbols 0..n-1).
+local function huff(lengths, n)
+  local count = {}
+  for len = 0, 15 do count[len] = 0 end
+  for i = 1, n do count[lengths[i]] = count[lengths[i]] + 1 end
+  local offs = { [1] = 0 }
+  for len = 1, 14 do offs[len + 1] = offs[len] + count[len] end
+  local symbol = {}
+  for i = 1, n do
+    local len = lengths[i]
+    if len ~= 0 then symbol[offs[len]] = i - 1; offs[len] = offs[len] + 1 end
   end
-  if not srt then return nil, "No .srt file in the ZIP (or no unzip tool: " .. SH.trim(names):sub(1, 80) .. ")" end
-  runner(os_name == "windows" and ('mkdir ' .. q(dir) .. ' 2>nul') or ("mkdir -p " .. q(dir)), os_name)
-  local ex_cmd = os_name == "windows" and ("tar -xf " .. q(zip) .. " -C " .. q(dir) .. " 2>&1") or ("unzip -o -j " .. q(zip) .. " -d " .. q(dir) .. " 2>&1")
-  runner(ex_cmd, os_name)
-  local path = SH.join(dir, (select(2, SH.split_path(srt:gsub("\\", "/")))))
-  if not SH.file_exists(path) then return nil, "Could not extract the .srt file." end
-  return path
+  return { count = count, symbol = symbol }
 end
 
-local function copy_file(from, to)
-  local f = io.open(from, "rb")
-  if not f then return false end
-  local data = f:read("*a")
-  f:close()
-  local o = io.open(to, "wb")
-  if not o then return false end
-  o:write(data)
-  o:close()
-  return true
+-- Inflate the raw deflate data in s that starts at byte position pos. Returns the data as a string.
+function SH.inflate(s, pos)
+  local bitbuf, bitcnt = 0, 0
+  local function bits(n)
+    while bitcnt < n do
+      local b = s:byte(pos)
+      if not b then error("inflate: data ends too soon", 0) end
+      pos = pos + 1
+      bitbuf = bitbuf + b * 2 ^ bitcnt
+      bitcnt = bitcnt + 8
+    end
+    local p = 2 ^ n
+    local v = bitbuf % p
+    bitbuf = (bitbuf - v) / p
+    bitcnt = bitcnt - n
+    return v
+  end
+  local function decode(h)
+    local code, first, index = 0, 0, 0
+    for len = 1, 15 do
+      code = code + bits(1)
+      local c = h.count[len]
+      if code - c < first then return h.symbol[index + (code - first)] end
+      index = index + c
+      first = (first + c) * 2
+      code = code * 2
+    end
+    error("inflate: bad code", 0)
+  end
+  local out, n = {}, 0
+  local fixed_l, fixed_d
+  local function codes(lcode, dcode)
+    while true do
+      local sym = decode(lcode)
+      if sym < 256 then n = n + 1; out[n] = sym
+      elseif sym == 256 then return
+      else
+        sym = sym - 256
+        if sym > 29 then error("inflate: bad length", 0) end
+        local len = LBASE[sym] + bits(LEXT[sym])
+        local ds = decode(dcode) + 1
+        if ds > 30 then error("inflate: bad distance", 0) end
+        local dist = DBASE[ds] + bits(DEXT[ds])
+        if dist > n then error("inflate: distance too far", 0) end
+        for _ = 1, len do n = n + 1; out[n] = out[n - dist] end
+      end
+    end
+  end
+  repeat
+    local last = bits(1)
+    local typ = bits(2)
+    if typ == 0 then
+      bitbuf, bitcnt = 0, 0
+      local len = u16(s, pos)
+      pos = pos + 4
+      for i = 0, len - 1 do n = n + 1; out[n] = s:byte(pos + i) end
+      pos = pos + len
+    elseif typ == 1 then
+      if not fixed_l then
+        local ll = {}
+        for i = 1, 288 do ll[i] = (i <= 144 and 8) or (i <= 256 and 9) or (i <= 280 and 7) or 8 end
+        local dl = {}
+        for i = 1, 30 do dl[i] = 5 end
+        fixed_l, fixed_d = huff(ll, 288), huff(dl, 30)
+      end
+      codes(fixed_l, fixed_d)
+    elseif typ == 2 then
+      local nlen, ndist, ncode = bits(5) + 257, bits(5) + 1, bits(4) + 4
+      local lens = {}
+      for i = 1, 19 do lens[i] = 0 end
+      for i = 1, ncode do lens[CLORDER[i] + 1] = bits(3) end
+      local clcode = huff(lens, 19)
+      local all, idx = {}, 0
+      while idx < nlen + ndist do
+        local sym = decode(clcode)
+        if sym < 16 then idx = idx + 1; all[idx] = sym
+        else
+          local prev, rep = 0, 0
+          if sym == 16 then
+            if idx == 0 then error("inflate: bad repeat", 0) end
+            prev = all[idx]; rep = 3 + bits(2)
+          elseif sym == 17 then rep = 3 + bits(3)
+          else rep = 11 + bits(7) end
+          for _ = 1, rep do idx = idx + 1; all[idx] = prev end
+        end
+      end
+      local ll, dl = {}, {}
+      for i = 1, nlen do ll[i] = all[i] end
+      for i = 1, ndist do dl[i] = all[nlen + i] end
+      codes(huff(ll, nlen), huff(dl, ndist))
+    else
+      error("inflate: bad block type", 0)
+    end
+  until last == 1
+  local chunks = {}
+  local pack = unpack or table.unpack
+  for i = 1, n, 4000 do chunks[#chunks + 1] = string.char(pack(out, i, math.min(i + 3999, n))) end
+  return table.concat(chunks)
 end
 
-function SH.yts_download(r, target_path, tmp_dir, runner)
-  runner = runner or SH.run
-  local os_name = SH.os_name()
-  local page = html_get(runner, os_name, YTS .. "/subtitles/" .. r.slug)
+-- First .srt file inside a ZIP held in a string. Returns its name and content, or nil and a message.
+function SH.zip_first_srt(z)
+  local e = nil
+  for p = #z - 21, math.max(1, #z - 65557), -1 do
+    if z:sub(p, p + 3) == "PK\5\6" then e = p; break end
+  end
+  if not e then return nil, "Not a ZIP file." end
+  local count, p = u16(z, e + 10), u32(z, e + 16) + 1
+  for _ = 1, count do
+    if z:sub(p, p + 3) ~= "PK\1\2" then break end
+    local flags, method, csize = u16(z, p + 8), u16(z, p + 10), u32(z, p + 20)
+    local nlen, xlen, clen, loff = u16(z, p + 28), u16(z, p + 30), u16(z, p + 32), u32(z, p + 42) + 1
+    local name = z:sub(p + 46, p + 45 + nlen)
+    if name:lower():match("%.srt$") and not name:match("^__MACOSX") then
+      if flags % 2 == 1 then return nil, "The ZIP is encrypted." end
+      local data = loff + 30 + u16(z, loff + 26) + u16(z, loff + 28)
+      if method == 0 then return name, z:sub(data, data + csize - 1) end
+      if method == 8 then
+        local ok, res = pcall(SH.inflate, z, data)
+        if not ok then return nil, tostring(res) end
+        return name, res
+      end
+      return nil, "ZIP method " .. method .. " is not supported."
+    end
+    p = p + 46 + nlen + xlen + clen
+  end
+  return nil, "No .srt file in the ZIP."
+end
+
+function SH.yts_download(r, target_path, runner)
+  local page = html_get(runner, YTS .. "/subtitles/" .. r.slug)
   local b64 = page and page:match('data%-link="([^"]+)"')
   local url = b64 and SH.b64decode(b64)
-  -- Only a ZIP on the site's own download host. The address goes into a shell command.
+  -- Only a ZIP on the site's own download host.
   if not url or not url:match("^https://[%w%.%-]*yts%-subs%.com/[%w%./%-_]+%.zip$") then return nil, "YTS-Subs: no download link found." end
-  local zip = SH.join(tmp_dir, "yts-" .. tostring(os.time()) .. ".zip")
-  local got = runner(SH.curl_cmd(os_name, { url = url, out_file = zip, follow = true, timeout = 60, accept = "*/*" }), os_name)
-  if not SH.file_exists(zip) then return nil, "Download failed: " .. SH.trim(got or ""):sub(1, 120) end
-  local srt, err = SH.unzip_srt(zip, SH.join(tmp_dir, "yts-unzipped"), runner)
-  os.remove(zip)
-  if not srt then return nil, err end
-  local ok = copy_file(srt, target_path)
-  os.remove(srt)
-  if not ok then return nil, "Cannot write " .. target_path end
+  local zip = SH.get(url, runner, { accept = "*/*", timeout = 60 })
+  if not zip or #zip == 0 then return nil, "YTS-Subs: the download gave no data." end
+  local _, srt = SH.zip_first_srt(zip)
+  if not _ then return nil, "YTS-Subs: " .. tostring(srt) end
+  local f = io.open(target_path, "wb")
+  if not f then return nil, "Cannot write " .. target_path end
+  f:write(srt)
+  f:close()
   return "Downloaded from YTS-Subs"
 end
 
@@ -682,7 +855,7 @@ end
 -- Download from the source of the result.
 function SH.download(r, target_path, key, body_file, runner)
   if r.provider == "gestdown" then return SH.gd_download(r, target_path, runner) end
-  if r.provider == "yts" then return SH.yts_download(r, target_path, (SH.split_path(body_file)):gsub("[/\\]$", "") .. "/subtitle-hub-tmp", runner) end
+  if r.provider == "yts" then return SH.yts_download(r, target_path, runner) end
   return SH.os_download(r, target_path, key, body_file, runner)
 end
 
@@ -707,10 +880,8 @@ end
 
 -- Returns { version = "0.5.3", tag = "v0.5.3", url = release page } if a newer release exists, else nil. Second value: message on error.
 function SH.check_update(runner, current)
-  runner = runner or SH.run
   current = current or VERSION
-  local os_name = SH.os_name()
-  local out = runner(SH.curl_cmd(os_name, { url = "https://api.github.com/repos/" .. REPO .. "/releases/latest", timeout = 5 }), os_name)
+  local out = SH.get("https://api.github.com/repos/" .. REPO .. "/releases/latest", runner, { timeout = 5 })
   if not out or out == "" then return nil, "no answer" end
   local ok, j = pcall(SH.json_decode, out)
   if not ok or type(j) ~= "table" or type(j.tag_name) ~= "string" then return nil, "no release information" end
@@ -728,14 +899,12 @@ end
 -- Download the file of a release, check it, keep a backup of the old file, and replace it.
 -- Checks: it compiles, it has descriptor(), and its VERSION is the one we asked for.
 function SH.install_update(info, path, tmp_file, runner)
-  runner = runner or SH.run
-  local os_name = SH.os_name()
   if not info.tag:match("^v%d+%.%d+%.%d+$") then return nil, "Bad version tag." end
   local url = "https://raw.githubusercontent.com/" .. REPO .. "/" .. info.tag .. "/extensions/vlc/subtitle-hub.lua"
   os.remove(tmp_file)
-  local got = runner(SH.curl_cmd(os_name, { url = url, out_file = tmp_file, follow = true, timeout = 30, accept = "*/*" }), os_name)
-  local f = io.open(tmp_file, "rb")
-  if not f then return nil, "Download failed: " .. SH.trim(got or ""):sub(1, 120) end
+  local got, gerr = SH.get_file(url, tmp_file, runner, 30)
+  local f = got and io.open(tmp_file, "rb")
+  if not f then return nil, "Download failed: " .. tostring(gerr) end
   local text = f:read("*a")
   f:close()
   os.remove(tmp_file)
@@ -837,9 +1006,9 @@ SH.file_exists = file_exists
 -- Settings in the VLC user data folder: key=value lines. ------------------------------------------------
 local CONF_DEFAULTS = {
   site = DEFAULT_SITE, lang = "en", lang2 = "", lang3 = "", to = "", apikey = "", username = "", password = "",
-  behavior = "save_load", langext = "yes", removetags = "no", source_os = "yes", source_gd = "yes", source_yts = "yes", autoupdate = "yes",
+  behavior = "save_load", langext = "yes", removetags = "no", source_os = "yes", source_gd = "yes", source_yts = "yes", autoupdate = "yes", updfail = "0",
 }
-local CONF_KEYS = { "site", "lang", "lang2", "lang3", "to", "apikey", "username", "password", "behavior", "langext", "removetags", "source_os", "source_gd", "source_yts", "autoupdate" }
+local CONF_KEYS = { "site", "lang", "lang2", "lang3", "to", "apikey", "username", "password", "behavior", "langext", "removetags", "source_os", "source_gd", "source_yts", "autoupdate", "updfail" }
 SH.CONF_KEYS = CONF_KEYS
 
 local function conf_path() return vlc.config.userdatadir() .. "/subtitle-hub.conf" end
@@ -850,7 +1019,7 @@ function SH.load_conf()
   local f = io.open(conf_path(), "r")
   if f then
     for line in f:lines() do
-      local k, v = line:match("^(%w+)=(.*)$")
+      local k, v = line:match("^([%w_]+)=(.*)$") -- keys like source_os have an underscore
       if k and c[k] ~= nil then c[k] = v end
     end
     f:close()
@@ -1219,9 +1388,15 @@ end
 
 function activate()
   conf = SH.load_conf()
-  if conf.autoupdate ~= "no" then
-    local info = SH.check_update()
+  -- The check uses VLC's own network call, which has no timeout. After a failed check (offline), wait one hour.
+  if conf.autoupdate ~= "no" and (os.time() - (tonumber(conf.updfail) or 0)) >= 3600 then
+    local info, err = SH.check_update()
     if info then show_update(info); return end
+    local failed = (err == "no answer")
+    if failed or conf.updfail ~= "0" then
+      conf.updfail = failed and tostring(os.time()) or "0"
+      SH.save_conf(conf)
+    end
   end
   show_main()
 end

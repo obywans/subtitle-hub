@@ -37,7 +37,21 @@ The window shows "SubtitleHub v..." at the bottom. Check that the version matche
 - macOS: `~/Library/Application Support/org.videolan.vlc/lua/extensions/`
 - Linux: `~/.local/share/vlc/lua/extensions/`
 
-The extension needs `curl`. YTS-Subs also needs `unzip` (macOS and Linux) or `tar` (Windows 10 and later). Windows 10 and 11 have `curl.exe` in System32. To check, run `curl.exe --version` in PowerShell.
+`curl` is needed only for OpenSubtitles.com (see "Console windows on Windows"). Windows 10 and 11 have `curl.exe` in System32. To check, run `curl.exe --version` in PowerShell. Windows 10 and 11 have `curl.exe` in System32. To check, run `curl.exe --version` in PowerShell.
+
+## Console windows on Windows
+
+On Windows, every program that a VLC extension starts (cmd, curl) opens a black console window for a moment. Lua cannot hide it. So the extension starts programs only when there is no other way:
+
+| Action | Console window |
+|---|---|
+| Open the extension, check for a new version, update | No (VLC makes the request) |
+| Search and download from Gestdown and YTS-Subs (the ZIP is unpacked by the extension itself) | No |
+| GuessIt (title, season, episode from the file name) | No |
+| Search or download from OpenSubtitles.com | **Yes, one short window per search and per download.** The service needs a header with the key (and a POST to download). VLC cannot send that by itself. |
+| Buttons "Translate in SubtitleHub" and "Open video folder" | Yes, one window per click |
+
+To have no console window at all: Settings, "Source: OpenSubtitles.com", No. Then only Gestdown (series) and YTS-Subs (movies) are used.
 
 ## Updates
 
