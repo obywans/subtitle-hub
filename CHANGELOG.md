@@ -2,6 +2,11 @@
 
 Versions follow Semantic Versioning. To release: update the version in `package.json`, move the notes below, then push a tag `vX.Y.Z`. The release workflow packs the VLC extension.
 
+## 0.12.1
+
+- Third source sweep: the last 11 sites tested with real requests (docs/SOURCES.md). New best candidate: thesubtitledb.org (free API, no key, 43 languages with Romanian), to be added next. Four sites are not sources (changed owner or purpose).
+- No change to the web app or the VLC extension (version number only).
+
 ## 0.12.0
 
 - **VLC extension, Settings:** new button "Test login" (checks the OpenSubtitles.com user and password and says if they are valid) and new button "Check for updates now" (says if you have the latest version, or opens the update window).
