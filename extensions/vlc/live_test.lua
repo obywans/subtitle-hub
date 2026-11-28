@@ -29,6 +29,13 @@ print("Gestdown results:", #all, #notes > 0 and notes[1] or "")
 assert(#all > 0, "Gestdown returned no results")
 print(SH.result_label(all[1]))
 check("Gestdown", all[1], TMP .. "/sh-live-gd.srt", TMP .. "/sh-live-body.json")
+-- The Subtitle DB (movies and series, no account)
+local tall, tnotes = SH.search_all({ query = "The Matrix", languages = "ro,en" },
+  { prefs = { "ro", "en" }, sources = { opensubtitles = false, gestdown = false, yts = false, tsdb = true } })
+print("The Subtitle DB results:", #tall, #tnotes > 0 and tnotes[1] or "")
+assert(#tall > 0, "The Subtitle DB returned no results")
+check("The Subtitle DB", tall[1], TMP .. "/sh-live-ts.srt", TMP .. "/sh-live-body.json")
+
 -- YTS-Subs (movies, no account; needs unzip on macOS and Linux, tar on Windows)
 local yall, ynotes = SH.search_all({ query = "The Matrix", languages = "es,en" },
   { prefs = { "es", "en" }, sources = { opensubtitles = false, gestdown = false, yts = true } })

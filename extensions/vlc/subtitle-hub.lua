@@ -11,7 +11,7 @@ License: MPL-2.0. Lua 5.1 to 5.5. VLC 4 is not tested.
 Install: see docs/vlc.md. Rule for this file: the top level only defines things. It reads no global.
 --]]
 
-local VERSION = "0.12.1"
+local VERSION = "0.13.0"
 -- Public key of the project owner (anonymous use is allowed on it, daily quota shared by all users).
 -- You can replace it in subtitle-hub.conf with a line: apikey=YOUR_KEY
 local DEFAULT_KEY = "TdJ4T4soAhlw9QhT8vjYP3z9J2l0RLIO"
@@ -469,7 +469,7 @@ function SH.result_label(r)
   if r.ai then marks[#marks + 1] = "AI" end
   if r.machine then marks[#marks + 1] = "MT" end
   local rating = (r.rating or 0) > 0 and string.format(", %.1f/10", r.rating) or ""
-  local src = r.provider == "gestdown" and "GD" or r.provider == "yts" and "YT" or "OS"
+  local src = r.provider == "gestdown" and "GD" or r.provider == "yts" and "YT" or r.provider == "tsdb" and "TS" or "OS"
   return string.format("%s %s[%s] %s  (%d dl%s)", src, #marks > 0 and (table.concat(marks, " ") .. " ") or "", r.lang, rel, r.downloads, rating)
 end
 
@@ -821,11 +821,64 @@ function SH.yts_download(r, target_path, runner)
   return "Downloaded from YTS-Subs"
 end
 
+-- The Subtitle DB (thesubtitledb.org): movies and series, no account, public API with no key (docs: its /developer/api page). ---
+-- Anonymous limit: 1,000 downloads an hour. Searches do not count. No search by video hash.
+local TS = "https://api.thesubtitledb.org"
+local TS_LANG = { ["pt-pt"] = "pt", ["pt-br"] = "pb", ["zh-cn"] = "zh" } -- the other codes are the same
+local TS_BACK = { pt = "pt-pt", pb = "pt-br", zh = "zh-cn" }
+
+function SH.ts_search(p, prefs, runner)
+  if not p.query or p.query == "" or p.hash then return {}, nil end
+  local langs, seen = {}, {}
+  for _, code in ipairs(prefs or {}) do
+    local c = TS_LANG[code] or code
+    if not seen[c] then seen[c] = true; langs[#langs + 1] = c end
+  end
+  if #langs == 0 then return {}, nil end
+  local q = p.query
+  local kind = ""
+  if p.season and p.episode then
+    q = string.format("%s S%02dE%02d", p.query, math.floor(p.season), math.floor(p.episode))
+    kind = "&type=tv"
+  end
+  local url = TS .. "/v1/by-title?q=" .. SH.url_encode(q) .. kind .. "&lang=" .. table.concat(langs, ",") .. "&format=srt&limit=50"
+  local out = SH.get(url, runner)
+  local ok, j = pcall(SH.json_decode, out or "")
+  if not ok or type(j) ~= "table" or type(j.subtitles) ~= "table" or type(j.subtitles.items) ~= "table" then
+    return {}, (out and out ~= "") and ("The Subtitle DB: " .. SH.trim(out):sub(1, 60)) or "The Subtitle DB: title not found."
+  end
+  local list = {}
+  for _, s in ipairs(j.subtitles.items) do
+    if type(s.id) == "number" and s.format == "srt" then
+      local rel = s.release_name
+      if type(rel) ~= "string" then rel = "" end
+      list[#list + 1] = { provider = "tsdb", id = math.floor(s.id), lang = TS_BACK[s.language] or s.language, release = SH.trim(rel), file_name = SH.trim(rel),
+        downloads = tonumber(s.downloads) or 0, hash_match = false, trusted = false, hd = false, hi = s.hearing_impaired and true or false,
+        ai = s.ai_transcribed and true or false, machine = false, rating = 0 }
+    end
+  end
+  return list, nil
+end
+
+function SH.ts_download(r, target_path, runner)
+  if type(r.id) ~= "number" then return nil, "No download address." end
+  local got, gerr = SH.get_file(TS .. "/get/" .. string.format("%d", r.id), target_path, runner, 60)
+  local f = got and io.open(target_path, "rb")
+  if not f then return nil, "Download failed: " .. tostring(gerr) end
+  local head = f:read(64) or ""
+  f:close()
+  if #head == 0 or head:sub(1, 1) == "{" or head:lower():find("<html", 1, true) then
+    os.remove(target_path)
+    return nil, "The Subtitle DB did not send a subtitle file (limit reached?). Try again later."
+  end
+  return "Downloaded from The Subtitle DB"
+end
+
 -- One list from all enabled sources. sources: { opensubtitles = bool, gestdown = bool }.
 -- Hash search uses OpenSubtitles only (the others have no hash). Returns list, notes.
 function SH.search_all(p, o)
   o = o or {}
-  local sources = o.sources or { opensubtitles = true, gestdown = true, yts = true }
+  local sources = o.sources or { opensubtitles = true, gestdown = true, yts = true, tsdb = true }
   local list, notes = {}, {}
   if sources.opensubtitles ~= false then
     local l, err = SH.search(p, o.key, o.runner, o.prefs)
@@ -838,6 +891,11 @@ function SH.search_all(p, o)
   end
   if sources.yts ~= false and not p.hash then
     local l, note = SH.yts_search(p, o.prefs, o.runner)
+    if l then for _, x in ipairs(l) do list[#list + 1] = x end end
+    if note then notes[#notes + 1] = note end
+  end
+  if sources.tsdb ~= false and not p.hash then
+    local l, note = SH.ts_search(p, o.prefs, o.runner)
     if l then for _, x in ipairs(l) do list[#list + 1] = x end end
     if note then notes[#notes + 1] = note end
   end
@@ -856,6 +914,7 @@ end
 function SH.download(r, target_path, key, body_file, runner)
   if r.provider == "gestdown" then return SH.gd_download(r, target_path, runner) end
   if r.provider == "yts" then return SH.yts_download(r, target_path, runner) end
+  if r.provider == "tsdb" then return SH.ts_download(r, target_path, runner) end
   return SH.os_download(r, target_path, key, body_file, runner)
 end
 
@@ -1050,9 +1109,9 @@ SH.file_exists = file_exists
 -- Settings in the VLC user data folder: key=value lines. ------------------------------------------------
 local CONF_DEFAULTS = {
   site = DEFAULT_SITE, lang = "en", lang2 = "", lang3 = "", to = "", apikey = "", username = "", password = "",
-  behavior = "save_load", langext = "yes", removetags = "no", source_os = "yes", source_gd = "yes", source_yts = "yes", autoupdate = "yes", updfail = "0", ui = "auto", skin = "obiwan",
+  behavior = "save_load", langext = "yes", removetags = "no", source_os = "yes", source_gd = "yes", source_yts = "yes", source_ts = "yes", autoupdate = "yes", updfail = "0", ui = "auto", skin = "obiwan",
 }
-local CONF_KEYS = { "site", "lang", "lang2", "lang3", "to", "apikey", "username", "password", "behavior", "langext", "removetags", "source_os", "source_gd", "source_yts", "autoupdate", "updfail", "ui", "skin" }
+local CONF_KEYS = { "site", "lang", "lang2", "lang3", "to", "apikey", "username", "password", "behavior", "langext", "removetags", "source_os", "source_gd", "source_yts", "source_ts", "autoupdate", "updfail", "ui", "skin" }
 SH.CONF_KEYS = CONF_KEYS
 
 local function conf_path() return vlc.config.userdatadir() .. "/subtitle-hub.conf" end
@@ -1093,14 +1152,14 @@ local TR = {
   es = {
     ["Language"] = "Idioma", ["Lang 2"] = "Idioma 2", ["Lang 3"] = "Idioma 3", ["Title"] = "Título", ["Season"] = "Temporada", ["Episode"] = "Episodio",
     ["Search by hash"] = "Buscar por hash", ["Search by name"] = "Buscar por nombre", ["Download selected"] = "Descargar seleccionado",
-    ["OS OpenSubtitles  GD Gestdown  YT YTS-Subs  * hash  T trusted"] = "OS OpenSubtitles  GD Gestdown  YT YTS-Subs  * hash  T fiable",
+    ["OS OpenSubtitles  GD Gestdown  YT YTS-Subs  TS Subtitle DB  * hash  T trusted"] = "OS OpenSubtitles  GD Gestdown  YT YTS-Subs  TS Subtitle DB  * hash  T fiable",
     ["Subtitle file or folder"] = "Archivo o carpeta de subtítulos", ["Load subtitle"] = "Cargar subtítulo", ["Open video folder"] = "Abrir carpeta del vídeo",
     ["Translate in SubtitleHub"] = "Traducir en SubtitleHub", ["Settings"] = "Ajustes", ["Translate to"] = "Traducir a", ["Site"] = "Sitio",
     [" - free and open, no sign-up, no ads"] = " - libre y gratuito, sin registro, sin publicidad",
     ["SubtitleHub - Settings"] = "SubtitleHub - Ajustes", ["API key (optional)"] = "Clave de API (opcional)", ["OpenSubtitles.com user"] = "Usuario de OpenSubtitles.com",
     ["Password"] = "Contraseña", ["Download"] = "Descarga", ["Language code in file name"] = "Código de idioma en el nombre del archivo",
     ["Remove tags (italics...)"] = "Quitar etiquetas (cursiva...)", ["Source: OpenSubtitles.com"] = "Fuente: OpenSubtitles.com",
-    ["Source: Gestdown (TV, no account)"] = "Fuente: Gestdown (series, sin cuenta)", ["Source: YTS-Subs (movies, no account)"] = "Fuente: YTS-Subs (películas, sin cuenta)",
+    ["Source: Gestdown (TV, no account)"] = "Fuente: Gestdown (series, sin cuenta)", ["Source: YTS-Subs (movies, no account)"] = "Fuente: YTS-Subs (películas, sin cuenta)", ["Source: The Subtitle DB (movies, TV, no account)"] = "Fuente: The Subtitle DB (películas, series, sin cuenta)",
     ["Check for updates at start"] = "Buscar actualizaciones al iniciar", ["Interface language"] = "Idioma de la interfaz", ["Save"] = "Guardar", ["Back"] = "Volver",
     ["Login is optional (more quota). SubtitleHub V"] = "El inicio de sesión es opcional (más cuota). SubtitleHub V",
     ["Save and load"] = "Guardar y cargar", ["Load only"] = "Solo cargar", ["Save only"] = "Solo guardar", ["Yes"] = "Sí", ["No"] = "No", ["(none)"] = "(ninguno)", ["Auto"] = "Automático",
@@ -1129,14 +1188,14 @@ local TR = {
   ro = {
     ["Language"] = "Limbă", ["Lang 2"] = "Limbă 2", ["Lang 3"] = "Limbă 3", ["Title"] = "Titlu", ["Season"] = "Sezon", ["Episode"] = "Episod",
     ["Search by hash"] = "Caută după hash", ["Search by name"] = "Caută după nume", ["Download selected"] = "Descarcă selecția",
-    ["OS OpenSubtitles  GD Gestdown  YT YTS-Subs  * hash  T trusted"] = "OS OpenSubtitles  GD Gestdown  YT YTS-Subs  * hash  T de încredere",
+    ["OS OpenSubtitles  GD Gestdown  YT YTS-Subs  TS Subtitle DB  * hash  T trusted"] = "OS OpenSubtitles  GD Gestdown  YT YTS-Subs  TS Subtitle DB  * hash  T de încredere",
     ["Subtitle file or folder"] = "Fișier sau folder de subtitrare", ["Load subtitle"] = "Încarcă subtitrarea", ["Open video folder"] = "Deschide folderul videoclipului",
     ["Translate in SubtitleHub"] = "Tradu în SubtitleHub", ["Settings"] = "Setări", ["Translate to"] = "Tradu în", ["Site"] = "Site",
     [" - free and open, no sign-up, no ads"] = " - liber și gratuit, fără înregistrare, fără reclame",
     ["SubtitleHub - Settings"] = "SubtitleHub - Setări", ["API key (optional)"] = "Cheie API (opțional)", ["OpenSubtitles.com user"] = "Utilizator OpenSubtitles.com",
     ["Password"] = "Parolă", ["Download"] = "Descărcare", ["Language code in file name"] = "Cod de limbă în numele fișierului",
     ["Remove tags (italics...)"] = "Elimină etichetele (italice...)", ["Source: OpenSubtitles.com"] = "Sursă: OpenSubtitles.com",
-    ["Source: Gestdown (TV, no account)"] = "Sursă: Gestdown (seriale, fără cont)", ["Source: YTS-Subs (movies, no account)"] = "Sursă: YTS-Subs (filme, fără cont)",
+    ["Source: Gestdown (TV, no account)"] = "Sursă: Gestdown (seriale, fără cont)", ["Source: YTS-Subs (movies, no account)"] = "Sursă: YTS-Subs (filme, fără cont)", ["Source: The Subtitle DB (movies, TV, no account)"] = "Sursă: The Subtitle DB (filme, seriale, fără cont)",
     ["Check for updates at start"] = "Verifică actualizări la pornire", ["Interface language"] = "Limba interfeței", ["Save"] = "Salvează", ["Back"] = "Înapoi",
     ["Login is optional (more quota). SubtitleHub V"] = "Autentificarea este opțională (cotă mai mare). SubtitleHub V",
     ["Save and load"] = "Salvează și încarcă", ["Load only"] = "Doar încarcă", ["Save only"] = "Doar salvează", ["Yes"] = "Da", ["No"] = "Nu", ["(none)"] = "(niciunul)", ["Auto"] = "Automat",
@@ -1290,7 +1349,7 @@ local function ensure_login()
 end
 
 local function run_search(p, prefs)
-  local list, notes = SH.search_all(p, { key = api_key(), prefs = prefs, sources = { opensubtitles = conf.source_os ~= "no", gestdown = conf.source_gd ~= "no", yts = conf.source_yts ~= "no" } })
+  local list, notes = SH.search_all(p, { key = api_key(), prefs = prefs, sources = { opensubtitles = conf.source_os ~= "no", gestdown = conf.source_gd ~= "no", yts = conf.source_yts ~= "no", tsdb = conf.source_ts ~= "no" } })
   if #list == 0 and #notes > 0 then return nil, table.concat(notes, " ") end
   return list, notes
 end
@@ -1461,16 +1520,19 @@ local function show_config()
   dlg:add_label(T("Source: YTS-Subs (movies, no account)"), 1, 9, 1, 1)
   w.source_yts = dlg:add_dropdown(2, 9, 2, 1)
   fill_choice(w.source_yts, YESNO, conf.source_yts)
-  dlg:add_label(T("Interface language"), 1, 11, 1, 1)
-  w.ui = dlg:add_dropdown(2, 11, 2, 1)
+  dlg:add_label(T("Source: The Subtitle DB (movies, TV, no account)"), 1, 10, 1, 1)
+  w.source_ts = dlg:add_dropdown(2, 10, 2, 1)
+  fill_choice(w.source_ts, YESNO, conf.source_ts)
+  dlg:add_label(T("Interface language"), 1, 12, 1, 1)
+  w.ui = dlg:add_dropdown(2, 12, 2, 1)
   fill_choice(w.ui, UI_CHOICES, conf.ui)
-  dlg:add_label(T("Skin"), 1, 12, 1, 1)
-  w.skin = dlg:add_dropdown(2, 12, 2, 1)
+  dlg:add_label(T("Skin"), 1, 13, 1, 1)
+  w.skin = dlg:add_dropdown(2, 13, 2, 1)
   fill_choice(w.skin, SKIN_CHOICES, conf.skin)
-  dlg:add_label(T("Check for updates at start"), 1, 10, 1, 1)
-  w.autoupdate = dlg:add_dropdown(2, 10, 2, 1)
+  dlg:add_label(T("Check for updates at start"), 1, 11, 1, 1)
+  w.autoupdate = dlg:add_dropdown(2, 11, 2, 1)
   fill_choice(w.autoupdate, YESNO, conf.autoupdate)
-  w.msg = dlg:add_label("", 1, 15, 3, 1)
+  w.msg = dlg:add_label("", 1, 16, 3, 1)
   local function msg(t) w.msg:set_text(t); if dlg.update then dlg:update() end end
   dlg:add_button(T("Test login"), function()
     local user, pass = SH.trim(w.username:get_text()), w.password:get_text()
@@ -1480,13 +1542,13 @@ local function show_config()
     msg(T("Testing..."))
     local ok, err = SH.login(user, pass, key, vlc.config.userdatadir() .. "/subtitle-hub-body.json")
     msg(ok and T("Login OK. The user and password are valid.") or (T("Login failed: ") .. tostring(err)))
-  end, 1, 13, 1, 1)
+  end, 1, 14, 1, 1)
   dlg:add_button(T("Check for updates now"), function()
     msg(T("Testing..."))
     local info, err = SH.check_update()
     if info then show_update(info); return end
     msg(err and (T("Could not check for updates: ") .. tostring(err)) or (T("You have the latest version: V") .. VERSION))
-  end, 2, 13, 2, 1)
+  end, 2, 14, 2, 1)
   dlg:add_button(T("Save"), function()
     local c = {}
     for k, v in pairs(conf) do c[k] = v end
@@ -1499,6 +1561,7 @@ local function show_config()
     c.source_os = YESNO[tonumber((w.source_os:get_value())) or 1][1]
     c.source_gd = YESNO[tonumber((w.source_gd:get_value())) or 1][1]
     c.source_yts = YESNO[tonumber((w.source_yts:get_value())) or 1][1]
+    c.source_ts = YESNO[tonumber((w.source_ts:get_value())) or 1][1]
     c.autoupdate = YESNO[tonumber((w.autoupdate:get_value())) or 1][1]
     c.ui = UI_CHOICES[tonumber((w.ui:get_value())) or 1][1]
     c.skin = SKIN_CHOICES[tonumber((w.skin:get_value())) or 1][1]
@@ -1508,9 +1571,9 @@ local function show_config()
     session.base = API
     SH.save_conf(c)
     show_main(T("Settings saved.") .. QS("May the Force be with you."))
-  end, 2, 14, 1, 1)
-  dlg:add_button(T("Back"), function() show_main() end, 3, 14, 1, 1)
-  dlg:add_label(T("Login is optional (more quota). SubtitleHub V") .. VERSION, 1, 16, 3, 1)
+  end, 2, 15, 1, 1)
+  dlg:add_button(T("Back"), function() show_main() end, 3, 15, 1, 1)
+  dlg:add_label(T("Login is optional (more quota). SubtitleHub V") .. VERSION, 1, 17, 3, 1)
 end
 
 -- Main window ---------------------------------------------------------------------------------
@@ -1544,7 +1607,7 @@ function show_main(message)
   dlg:add_button(T("Search by name"), function() do_search(false) end, 3, 5, 2, 1)
   dlg:add_button(T("Download selected"), on_download, 1, 6, 4, 1)
   w.list = dlg:add_list(1, 7, 4, 1)
-  dlg:add_label(T("OS OpenSubtitles  GD Gestdown  YT YTS-Subs  * hash  T trusted"), 1, 8, 4, 1)
+  dlg:add_label(T("OS OpenSubtitles  GD Gestdown  YT YTS-Subs  TS Subtitle DB  * hash  T trusted"), 1, 8, 4, 1)
 
   dlg:add_label(T("Subtitle file or folder"), 1, 9, 1, 1)
   w.path = dlg:add_text_input("", 2, 9, 3, 1)
