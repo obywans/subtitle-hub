@@ -39,6 +39,17 @@ The window shows "SubtitleHub v..." at the bottom. Check that the version matche
 
 The extension needs `curl`. YTS-Subs also needs `unzip` (macOS and Linux) or `tar` (Windows 10 and later). Windows 10 and 11 have `curl.exe` in System32. To check, run `curl.exe --version` in PowerShell.
 
+## Updates
+
+Each time you open the extension, it asks GitHub for the latest release (one request, 5 seconds at most). If a newer one exists, a window **"SubtitleHub update"** opens with two buttons:
+
+- **Update now:** downloads the new file, checks it (it compiles, it has the same version as the release), keeps a backup (`subtitle-hub.lua.bak`) and replaces the old file. Then close the window and open SubtitleHub again. Restart VLC if it still shows the old version.
+- **Later:** opens the normal window.
+
+Nothing is installed without your click. To turn the check off: Settings, "Check for updates at start", No. If the update fails (for example VLC is installed for all users and the folder is read-only), the window says why. Use the install command in that case.
+
+The update trusts the GitHub account that publishes the releases (`obywans/subtitle-hub`). Read the source if you want to be sure: it is one file.
+
 ## Use
 
 1. Play a local video.

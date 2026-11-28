@@ -11,12 +11,13 @@ License: MPL-2.0. Lua 5.1 to 5.5. VLC 4 is not tested.
 Install: see docs/vlc.md. Rule for this file: the top level only defines things. It reads no global.
 --]]
 
-local VERSION = "0.5.2"
+local VERSION = "0.6.0"
 -- Public key of the project owner (anonymous use is allowed on it, daily quota shared by all users).
 -- You can replace it in subtitle-hub.conf with a line: apikey=YOUR_KEY
 local DEFAULT_KEY = "TdJ4T4soAhlw9QhT8vjYP3z9J2l0RLIO"
 local DEFAULT_SITE = "https://obywans.github.io/subtitle-hub/"
 local API = "https://api.opensubtitles.com/api/v1"
+local REPO = "obywans/subtitle-hub"
 local USER_AGENT = "SubtitleHub v" .. VERSION
 local CHUNK = 65536
 local TWO32 = 4294967296
@@ -685,6 +686,78 @@ function SH.download(r, target_path, key, body_file, runner)
   return SH.os_download(r, target_path, key, body_file, runner)
 end
 
+-- Self update --------------------------------------------------------------------------------
+-- On start the extension asks GitHub for the latest release. If it is newer, a window offers to install it.
+-- The user clicks "Update now"; nothing is installed without that click.
+
+-- True if version a is newer than version b ("0.10.0" > "0.9.2").
+function SH.version_newer(a, b)
+  local function parts(v)
+    local t = {}
+    for n in tostring(v):gmatch("%d+") do t[#t + 1] = tonumber(n) end
+    return t
+  end
+  local pa, pb = parts(a), parts(b)
+  for i = 1, math.max(#pa, #pb) do
+    local x, y = pa[i] or 0, pb[i] or 0
+    if x ~= y then return x > y end
+  end
+  return false
+end
+
+-- Returns { version = "0.5.3", tag = "v0.5.3", url = release page } if a newer release exists, else nil. Second value: message on error.
+function SH.check_update(runner, current)
+  runner = runner or SH.run
+  current = current or VERSION
+  local os_name = SH.os_name()
+  local out = runner(SH.curl_cmd(os_name, { url = "https://api.github.com/repos/" .. REPO .. "/releases/latest", timeout = 5 }), os_name)
+  if not out or out == "" then return nil, "no answer" end
+  local ok, j = pcall(SH.json_decode, out)
+  if not ok or type(j) ~= "table" or type(j.tag_name) ~= "string" then return nil, "no release information" end
+  local ver = j.tag_name:match("^v?(%d+%.%d+%.%d+)$")
+  if not ver then return nil, "unexpected tag" end
+  if not SH.version_newer(ver, current) then return nil end
+  return { version = ver, tag = j.tag_name, url = j.html_url or ("https://github.com/" .. REPO .. "/releases") }
+end
+
+-- Where this extension file lives: the VLC user folder.
+function SH.self_path()
+  return vlc.config.userdatadir() .. "/lua/extensions/subtitle-hub.lua"
+end
+
+-- Download the file of a release, check it, keep a backup of the old file, and replace it.
+-- Checks: it compiles, it has descriptor(), and its VERSION is the one we asked for.
+function SH.install_update(info, path, tmp_file, runner)
+  runner = runner or SH.run
+  local os_name = SH.os_name()
+  if not info.tag:match("^v%d+%.%d+%.%d+$") then return nil, "Bad version tag." end
+  local url = "https://raw.githubusercontent.com/" .. REPO .. "/" .. info.tag .. "/extensions/vlc/subtitle-hub.lua"
+  os.remove(tmp_file)
+  local got = runner(SH.curl_cmd(os_name, { url = url, out_file = tmp_file, follow = true, timeout = 30, accept = "*/*" }), os_name)
+  local f = io.open(tmp_file, "rb")
+  if not f then return nil, "Download failed: " .. SH.trim(got or ""):sub(1, 120) end
+  local text = f:read("*a")
+  f:close()
+  os.remove(tmp_file)
+  if #text < 5000 or not text:find("function descriptor()", 1, true) then return nil, "The downloaded file is not the extension." end
+  if text:match('local VERSION = "([%d%.]+)"') ~= info.version then return nil, "The downloaded file has another version." end
+  local compile = loadstring or load
+  local fn, err = compile(text)
+  if not fn then return nil, "The downloaded file has an error: " .. tostring(err):sub(1, 100) end
+  local old = io.open(path, "rb")
+  if old then
+    local data = old:read("*a")
+    old:close()
+    local bak = io.open(path .. ".bak", "wb")
+    if bak then bak:write(data); bak:close() end
+  end
+  local out = io.open(path, "wb")
+  if not out then return nil, "Cannot write " .. path .. " (is VLC installed for all users? Use the install command)." end
+  out:write(text)
+  out:close()
+  return true
+end
+
 -- Other helpers ---------------------------------------------------------------------------------
 
 function SH.valid_site(site)
@@ -764,9 +837,9 @@ SH.file_exists = file_exists
 -- Settings in the VLC user data folder: key=value lines. ------------------------------------------------
 local CONF_DEFAULTS = {
   site = DEFAULT_SITE, lang = "en", lang2 = "", lang3 = "", to = "", apikey = "", username = "", password = "",
-  behavior = "save_load", langext = "yes", removetags = "no", source_os = "yes", source_gd = "yes", source_yts = "yes",
+  behavior = "save_load", langext = "yes", removetags = "no", source_os = "yes", source_gd = "yes", source_yts = "yes", autoupdate = "yes",
 }
-local CONF_KEYS = { "site", "lang", "lang2", "lang3", "to", "apikey", "username", "password", "behavior", "langext", "removetags", "source_os", "source_gd", "source_yts" }
+local CONF_KEYS = { "site", "lang", "lang2", "lang3", "to", "apikey", "username", "password", "behavior", "langext", "removetags", "source_os", "source_gd", "source_yts", "autoupdate" }
 SH.CONF_KEYS = CONF_KEYS
 
 local function conf_path() return vlc.config.userdatadir() .. "/subtitle-hub.conf" end
@@ -1045,6 +1118,9 @@ local function show_config()
   dlg:add_label("Source: YTS-Subs (movies, no account)", 1, 9, 1, 1)
   w.source_yts = dlg:add_dropdown(2, 9, 2, 1)
   fill_choice(w.source_yts, YESNO, conf.source_yts)
+  dlg:add_label("Check for updates at start", 1, 10, 1, 1)
+  w.autoupdate = dlg:add_dropdown(2, 10, 2, 1)
+  fill_choice(w.autoupdate, YESNO, conf.autoupdate)
   dlg:add_button("Save", function()
     local c = {}
     for k, v in pairs(conf) do c[k] = v end
@@ -1057,14 +1133,15 @@ local function show_config()
     c.source_os = YESNO[tonumber((w.source_os:get_value())) or 1][1]
     c.source_gd = YESNO[tonumber((w.source_gd:get_value())) or 1][1]
     c.source_yts = YESNO[tonumber((w.source_yts:get_value())) or 1][1]
+    c.autoupdate = YESNO[tonumber((w.autoupdate:get_value())) or 1][1]
     conf = c
     session.token = nil
     session.base = API
     SH.save_conf(c)
     show_main("Settings saved.")
-  end, 2, 10, 1, 1)
-  dlg:add_button("Back", function() show_main() end, 3, 10, 1, 1)
-  dlg:add_label("Login is optional (more quota). SubtitleHub V" .. VERSION, 1, 11, 3, 1)
+  end, 2, 11, 1, 1)
+  dlg:add_button("Back", function() show_main() end, 3, 11, 1, 1)
+  dlg:add_label("Login is optional (more quota). SubtitleHub V" .. VERSION, 1, 12, 3, 1)
 end
 
 -- Main window ---------------------------------------------------------------------------------
@@ -1115,8 +1192,37 @@ function show_main(message)
   status(message or (v and (select(2, SH.split_path(v.path or v.name or "")) or "") or "No video is playing."))
 end
 
+local function show_update(info)
+  if dlg then dlg:delete() end
+  w = {}
+  dlg = vlc.dialog("SubtitleHub update")
+  dlg:add_label("New version: SubtitleHub V" .. info.version, 1, 1, 2, 1)
+  dlg:add_label("You have: V" .. VERSION, 1, 2, 2, 1)
+  dlg:add_button("Update now", function()
+    w.status:set_text("Installing...")
+    w.hint:set_text("")
+    if dlg.update then dlg:update() end
+    local ok, err = SH.install_update(info, SH.self_path(), vlc.config.userdatadir() .. "/subtitle-hub-update.lua")
+    if ok then
+      w.status:set_text("Updated to V" .. info.version .. ".")
+      w.hint:set_text("Close and reopen SubtitleHub.")
+    else
+      w.status:set_text("Update failed.")
+      w.hint:set_text(tostring(err):sub(1, 90))
+    end
+  end, 1, 3, 1, 1)
+  dlg:add_button("Later", function() show_main() end, 2, 3, 1, 1)
+  w.status = dlg:add_label("", 1, 4, 2, 1)
+  w.hint = dlg:add_label("", 1, 5, 2, 1)
+  dlg:add_label("A backup (.bak) is kept.", 1, 6, 2, 1)
+end
+
 function activate()
   conf = SH.load_conf()
+  if conf.autoupdate ~= "no" then
+    local info = SH.check_update()
+    if info then show_update(info); return end
+  end
   show_main()
 end
 

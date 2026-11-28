@@ -65,9 +65,9 @@ eq(SH.search_url({ query = "The Matrix", languages = "en", season = 1, episode =
    "https://api.opensubtitles.com/api/v1/subtitles?episode_number=2&languages=en&query=the+matrix&season_number=1", "search_url sorted")
 eq(SH.search_url({ hash = "ABCDEF0123456789", languages = "pt-br" }), "https://api.opensubtitles.com/api/v1/subtitles?languages=pt-br&moviehash=abcdef0123456789", "search_url hash")
 local cmd = SH.curl_cmd("darwin", { url = "https://x/y?a=b&c=d", key = "K", out_file = "/t/it's.srt", follow = true })
-eq(cmd, "curl -s -S --max-time 30 -A 'SubtitleHub v0.5.2' -H 'Api-Key: K' -H 'Accept: application/json' --create-dirs -o '/t/it'\\''s.srt' -L 'https://x/y?a=b&c=d' 2>&1", "curl mac")
+eq(cmd, "curl -s -S --max-time 30 -A 'SubtitleHub v0.6.0' -H 'Api-Key: K' -H 'Accept: application/json' --create-dirs -o '/t/it'\\''s.srt' -L 'https://x/y?a=b&c=d' 2>&1", "curl mac")
 cmd = SH.curl_cmd("windows", { url = "https://x/y?a=b&c=d", key = "K", body_file = "C:\\u\\b.json" })
-eq(cmd, 'curl.exe -s -S --max-time 30 -A "SubtitleHub v0.5.2" -H "Api-Key: K" -H "Accept: application/json" -H "Content-Type: application/json" --data-binary "@C:\\u\\b.json" "https://x/y?a=b&c=d" 2>&1', "curl windows")
+eq(cmd, 'curl.exe -s -S --max-time 30 -A "SubtitleHub v0.6.0" -H "Api-Key: K" -H "Accept: application/json" -H "Content-Type: application/json" --data-binary "@C:\\u\\b.json" "https://x/y?a=b&c=d" 2>&1', "curl windows")
 
 -- search with a fake runner
 local fake = '{"total_count":3,"data":[{"id":"1","attributes":{"language":"es","release":"Rel A","download_count":10,"files":[{"file_id":11,"file_name":"a"}]}},'
@@ -240,6 +240,31 @@ m2, e2 = SH.download({ file_id = 7 }, target, "K", TMP .. "/sh-body.json", funct
 end)
 eq(m2, nil, "download json instead of file"); eq(io.open(target, "rb"), nil, "bad file removed")
 
+-- self update: versions, check, install with checks
+eq(SH.version_newer("0.10.0", "0.9.2"), true, "0.10.0 newer than 0.9.2"); eq(SH.version_newer("0.6.0", "0.6.0"), false, "same version"); eq(SH.version_newer("0.5.9", "0.6.0"), false, "older")
+eq(SH.version_newer("1.0.0", "0.99.99"), true, "major")
+local up = SH.check_update(function(c) eq(c:find("api.github.com/repos/obywans/subtitle-hub/releases/latest", 1, true) ~= nil, true, "release url"); return '{"tag_name":"v9.9.9","html_url":"https://github.com/obywans/subtitle-hub/releases/tag/v9.9.9"}' end)
+eq(up.version, "9.9.9", "update found"); eq(up.tag, "v9.9.9", "tag")
+eq(SH.check_update(function() return '{"tag_name":"v0.0.1"}' end), nil, "no update when older")
+local noup, nerr = SH.check_update(function() return "" end)
+eq(noup, nil, "offline: no update"); eq(nerr, "no answer", "offline message")
+eq(SH.check_update(function() return '{"message":"rate limit"}' end), nil, "api error: no update")
+eq(SH.check_update(function() return '{"tag_name":"nightly"}' end), nil, "odd tag ignored")
+local good = 'local VERSION = "9.9.9"\nfunction descriptor() return {} end\n' .. string.rep("-- padding line\n", 400)
+local selfp, tmpf = TMP .. "/sh-self.lua", TMP .. "/sh-self-new.lua"
+local function writer(text) return function(c) local o = io.open(c:match("%-o '([^']+)'"), "wb"); o:write(text); o:close(); return "" end end
+local oldf = io.open(selfp, "wb"); oldf:write("old"); oldf:close()
+eq(SH.install_update({ version = "9.9.9", tag = "v9.9.9" }, selfp, tmpf, writer(good)), true, "install ok")
+local nf = io.open(selfp, "rb"); eq(nf:read("*a"), good, "file replaced"); nf:close()
+local bf = io.open(selfp .. ".bak", "rb"); eq(bf and bf:read("*a"), "old", "backup kept"); if bf then bf:close() end
+local r1, e1 = SH.install_update({ version = "9.9.8", tag = "v9.9.8" }, selfp, tmpf, writer(good)); eq(r1, nil, "wrong version rejected"); eq(e1, "The downloaded file has another version.", "wrong version message")
+local r2, e2 = SH.install_update({ version = "9.9.9", tag = "v9.9.9" }, selfp, tmpf, writer("<html>404</html>")); eq(r2, nil, "html rejected"); eq(e2, "The downloaded file is not the extension.", "html message")
+local broken = 'local VERSION = "9.9.9"\nfunction descriptor() return {} end\nlocal = = =\n' .. string.rep("-- padding line\n", 400)
+local r3, e3 = SH.install_update({ version = "9.9.9", tag = "v9.9.9" }, selfp, tmpf, writer(broken)); eq(r3, nil, "syntax error rejected"); eq(e3:find("has an error") ~= nil, true, "syntax message")
+local r4 = SH.install_update({ version = "9.9.9", tag = "../evil" }, selfp, tmpf, writer(good)); eq(r4, nil, "bad tag rejected")
+local nf2 = io.open(selfp, "rb"); eq(nf2:read("*a"), good, "bad updates leave the file alone"); nf2:close()
+os.remove(selfp); os.remove(selfp .. ".bak")
+
 -- dialog logic with a fake VLC dialog
 local widgets = {}
 local function widget(kind)
@@ -256,7 +281,9 @@ end
 local added = {}
 local buttons = {}
 local video = TMP .. "/sh-video.mkv"
-vlc.dialog = function()
+local dialog_titles = {}
+vlc.dialog = function(title)
+  dialog_titles[#dialog_titles + 1] = title
   local dlg = {}
   function dlg:add_label(t) local x = widget("label"); x.text = t; return x end
   function dlg:add_text_input(t) local x = widget("input"); x.text = t; return x end
@@ -276,16 +303,17 @@ do -- the video exists with 200000 bytes, so the hash works
   for i = 0, 199999 do vf:write(string.char((i * 7 + 3) % 256)) end
   vf:close()
 end
+local real_run = SH.run
+SH.run = function() return "" end -- no network at start (update check)
 activate()
 local function find_label(prefix) for _, wd in ipairs(widgets) do if wd.kind == "label" and wd.text:sub(1, #prefix) == prefix then return wd end end end
-eq(find_label("SubtitleHub V").text, "SubtitleHub V0.5.2 - free and open, no sign-up, no ads", "version shown")
+eq(find_label("SubtitleHub V").text, "SubtitleHub V0.6.0 - free and open, no sign-up, no ads", "version shown")
 local title_input, list_widget
 for _, wd in ipairs(widgets) do
   if wd.kind == "input" and wd.text == "sh-video" then title_input = wd end
   if wd.kind == "list" then list_widget = wd end
 end
 eq(title_input ~= nil, true, "title prefilled from file name")
-local real_run = SH.run
 SH.run = function() return fake end
 buttons["Search by name"]()
 eq(#list_widget.items, 3, "list filled")
@@ -318,6 +346,39 @@ eq(added[1], TMP .. "/sh-video.en.srt", "subtitle loaded in VLC (first language 
 os.remove(TMP .. "/sh-video.en.srt")
 os.remove(TMP .. "/subtitle-hub.conf")
 os.remove(video)
+SH.run = real_run
+
+-- update window at start
+SH.self_path = function() return TMP .. "/sh-self2.lua" end
+local o2 = io.open(TMP .. "/sh-self2.lua", "wb"); o2:write("old"); o2:close()
+SH.run = function(c)
+  if c:find("releases/latest", 1, true) then return '{"tag_name":"v9.9.9"}' end
+  local out = c:match("%-o '([^']+)'")
+  if out then local o = io.open(out, "wb"); o:write(good); o:close() end
+  return ""
+end
+dialog_titles = {}
+activate()
+eq(dialog_titles[#dialog_titles], "SubtitleHub update", "update window shown first")
+eq(find_label("New version: SubtitleHub V9.9.9") ~= nil, true, "update text")
+buttons["Update now"]()
+local fresh = io.open(TMP .. "/sh-self2.lua", "rb"); eq(fresh:read("*a"), good, "update button installed the file"); fresh:close()
+eq(#dialog_titles, 1, "no other window opened")
+buttons["Later"]()
+eq(dialog_titles[#dialog_titles], "SubtitleHub", "Later opens the main window")
+os.remove(TMP .. "/sh-self2.lua"); os.remove(TMP .. "/sh-self2.lua.bak")
+-- no popup when the check is off or there is no newer version
+os.remove(TMP .. "/subtitle-hub.conf")
+local cf = io.open(TMP .. "/subtitle-hub.conf", "w"); cf:write("autoupdate=no\n"); cf:close()
+dialog_titles = {}
+activate()
+eq(dialog_titles[#dialog_titles], "SubtitleHub", "update check off")
+os.remove(TMP .. "/subtitle-hub.conf")
+SH.run = function(c) if c:find("releases/latest", 1, true) then return '{"tag_name":"v0.0.1"}' end return "" end
+dialog_titles = {}
+activate()
+eq(dialog_titles[#dialog_titles], "SubtitleHub", "no popup when up to date")
+os.remove(TMP .. "/subtitle-hub.conf")
 SH.run = real_run
 
 -- hash: 200000 bytes, byte i = (i*7+3) % 256. Expected value from an independent BigInt script in Node.

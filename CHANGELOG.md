@@ -2,6 +2,11 @@
 
 Versions follow Semantic Versioning. To release: update the version in `package.json`, move the notes below, then push a tag `vX.Y.Z`. The release workflow packs the VLC extension.
 
+## 0.6.0
+
+- Automatic update check. When the extension opens, it asks GitHub for the latest release. If it is newer, a window "SubtitleHub update" offers "Update now" (one click: download, checks, backup, replace) or "Later". Can be turned off in Settings.
+- Checked in a real VLC window on macOS: an old copy shows the window, the button installs the release, a backup is kept.
+
 ## 0.5.2
 
 - Name and version are shown as "SubtitleHub V0.5.2" in the VLC extension (menu, window, settings), the web app (title, header, footer), the installers and the documents. Web addresses and file names keep their form (`subtitle-hub`).

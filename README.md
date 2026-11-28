@@ -49,6 +49,8 @@ curl -fsSL https://raw.githubusercontent.com/obywans/subtitle-hub/main/scripts/i
 
 Then quit VLC and open it again. On macOS: menu VLC, Extensions. On Windows: View, SubtitleHub. Details: [docs/vlc.md](docs/vlc.md). Web app: https://obywans.github.io/subtitle-hub/
 
+Updates: the extension checks for a new version each time it opens and offers a one-click update (see [docs/vlc.md](docs/vlc.md)).
+
 ## Publish the site
 
 1. Create a public repository and push this code to `main`.
