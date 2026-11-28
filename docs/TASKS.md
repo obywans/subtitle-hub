@@ -25,6 +25,8 @@
 
 ## Known problems
 
+- The SubtitleHub translator (Bergamot) has no Romanian. For Romanian use the Google Chrome translator (if the browser has it) or MyMemory. Look for another free local engine that has Romanian.
+
 - Bergamot quality: missing inverted question marks and some dropped words in tests ("¿" lost). This comes from the model.
 - ASS to SSA conversion replaces custom styles with a default style.
 - Large files (thousands of cues): the editor shows 100 cues per page.

@@ -10,6 +10,20 @@
 
 Not built: OPUS-MT through Transformers.js (Apache-2.0 models, WebGPU or WASM) and NLLB-200 (CC-BY-NC-4.0, non-commercial). The provider interface is ready for them.
 
+## Engines in the page (names)
+
+| In the page | What it is |
+|---|---|
+| SubtitleHub translator — on your device, free, no limit | Bergamot. Nothing is sent anywhere. 11 languages (no Romanian). |
+| Google Chrome translator — built into the browser, free | The Translator API of Chrome. A Google model that runs on your device. Many languages, Romanian included. Only in browsers that have it. |
+| MyMemory — online, daily limit | Online service. Your text is sent to it. Off until you agree in Settings. |
+
+The language to translate to has no default: you must choose it. "Only convert the format" converts without translating.
+
+## Why not Google Translate
+
+Google has no free official service for programs. Its official API (Cloud Translation) needs a paid billing account after a small free amount. The free address that the Google Translate web page uses is not a public service: its terms forbid automatic use, it limits and blocks requests, and it can stop at any time. We do not use it, because this project does not go around terms or limits. The Google Chrome translator above is the legal way to use a Google model for free.
+
 ## Limits
 
 - First use downloads a model. Size: about 17 MB per direction in the Bergamot registry.

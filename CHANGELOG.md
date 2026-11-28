@@ -2,6 +2,14 @@
 
 Versions follow Semantic Versioning. To release: update the version in `package.json`, move the notes below, then push a tag `vX.Y.Z`. The release workflow packs the VLC extension.
 
+## 0.9.2
+
+- **Web page: the language to translate to is required.** No default and no "Do not translate". The Translate button stays off until a language is chosen. A new button "Only convert the format" converts without translating.
+- **Engines have clear names:** "SubtitleHub translator — on your device, free, no limit", "Google Chrome translator — built into the browser, free" and "MyMemory — online, daily limit", each with a plain explanation under the list. The Chrome one says when the browser does not have it.
+- **The VLC steps are now the last block of the page.** The main tool (drop zone, options, file list) comes first.
+- The language set in the VLC extension (Translate to) is applied when the page opens. If the SubtitleHub translator does not have it (for example Romanian) and the browser has the Chrome translator, that engine is chosen. Otherwise a message asks the user to choose another engine.
+- Explained in docs/translation.md why Google Translate itself is not used.
+
 ## 0.9.1
 
 - **Translate from VLC without Explorer.** The web page opened by "Translate in SubtitleHub" has a main button "Find the subtitle next to the video". The browser asks once to see the video folder, then the page reads the subtitle by itself (English first, never a file already in the target language) and translates it. No more double click on the .srt in Explorer (Windows asks "Select an app to open this file" there). The extension passes the name of the subtitle file it sees next to the video.
