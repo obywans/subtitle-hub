@@ -1,5 +1,5 @@
 import { findCues, fixOverlaps, fmtSrt, insertCue, mergeCues, parseTime, removeCue, replaceAll, resync, serialize, setText, setTimes, shift, splitCue, validate } from "@subtitle-hub/core";
-import { h, toast } from "../dom";
+import { h, ok, toast } from "../dom";
 import { t } from "../i18n";
 import { commit } from "../pipeline";
 import { notify, state, type Item } from "../state";
@@ -51,7 +51,7 @@ export function editorView(): HTMLElement {
       h("button", { class: "btn", onclick: () => apply(() => {
         const r = replaceAll(item.sub, find, rep, { regex, caseSensitive: matchCase });
         if (r.count) commit(item, r.sub);
-        toast(`${r.count} ${t("replaced")}`);
+        ok(`${r.count} ${t("replaced")}`);
       }) }, t("replaceAll")),
       h("button", { class: "btn", onclick: () => apply(() => {
         const idx = findCues(item.sub, find, { regex, caseSensitive: matchCase });

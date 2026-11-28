@@ -76,6 +76,15 @@ Credits: every source keeps its own name and credit (OpenSubtitles.com, Gestdown
 
 Weekly routine: [docs/WEEKLY.md](docs/WEEKLY.md).
 
+## Skins
+
+The web app and the VLC extension have a **skin** setting (Settings):
+
+- **Star Wars** (default): a space look drawn only with CSS (stars, a lightsaber line, gold titles; "Light side" is desert sand), and short lines from the films instead of plain messages: "May the Force be with you." for success, "I have a bad feeling about this." for errors, "These aren't the droids you're looking for." for no results, "A new hope!" for an update. English, Spanish and Romanian.
+- **Classic**: plain look and plain words.
+
+The design is original: it uses no image, logo or font from any film, and it does not copy the look of other subtitle tools. The film lines are short quotes used as a tribute.
+
 ## Dedication
 
 The account that publishes this project is called `obywans`: a tribute to the master, Obi-Wan Kenobi. *Hello there!*

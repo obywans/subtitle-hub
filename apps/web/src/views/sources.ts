@@ -1,7 +1,7 @@
 import { outputName, guessInfo, parse, serialize } from "@subtitle-hub/core";
 import { openSubtitles, type SearchResult } from "@subtitle-hub/sources";
 import { translateSubtitle } from "@subtitle-hub/translate";
-import { download, h, toast } from "../dom";
+import { download, h, ok as okToast, toast } from "../dom";
 import { t } from "../i18n";
 import { addItem, detect, getProvider } from "../pipeline";
 import { notify, state } from "../state";
@@ -47,7 +47,7 @@ async function search() {
       query: q.query || undefined, hash: q.hash || undefined, languages: q.langs.split(",").map((x) => x.trim()).filter(Boolean),
       season: q.season ? Number(q.season) : undefined, episode: q.episode ? Number(q.episode) : undefined, year: q.year ? Number(q.year) : undefined,
     });
-    if (!results.length) toast("0 " + t("results").toLowerCase());
+    if (!results.length) toast(t("droids"));
   } catch (e) { toast(e instanceof Error ? e.message : String(e), "error"); }
   searching = false; notify();
 }
@@ -109,7 +109,7 @@ async function getForVideo(r: SearchResult) {
     }
     const name = outputName(vlc?.name ?? d.fileName, lang, "srt");
     const ok = await saveNextToVideo(dir, name, serialize(sub, "srt"));
-    toast(ok ? `${t("saved")}: ${name}` : name);
+    if (ok) okToast(`${t("saved")}: ${name}`); else toast(name);
   } catch (e) { toast(e instanceof Error ? e.message : String(e), "error"); }
   busyId = ""; notify();
 }
@@ -163,7 +163,7 @@ async function translateLocal() {
     if (res.errors.length) toast(t("partialErrors"), "error");
     const name = outputName(vlc.name, to, "srt");
     const ok = await saveNextToVideo(dir, name, serialize(res.sub, "srt"));
-    toast(ok ? `${t("saved")}: ${name}` : name);
+    if (ok) okToast(`${t("saved")}: ${name}`); else toast(name);
   } catch (e) {
     if (!(e instanceof DOMException && e.name === "AbortError")) toast(e instanceof Error ? e.message : String(e), "error");
   }

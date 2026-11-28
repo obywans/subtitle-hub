@@ -1,5 +1,5 @@
 import { FORMATS, outputName, pickSubtitleName, serialize, type Format } from "@subtitle-hub/core";
-import { h, toast } from "../dom";
+import { h, ok, toast } from "../dom";
 import { t } from "../i18n";
 import { addFiles, downloadItem, downloadZip, outName, resultOf, run } from "../pipeline";
 import { ensureDir, parseVlc, saveNextToVideo } from "./sources";
@@ -41,8 +41,8 @@ function vlcSection(vlc: Vlc, target: () => string, needTarget: () => boolean, o
       if (dir === undefined) return;
       for (const it of done) {
         const name = outputName(vlc.name, it.out?.lang ?? target(), "srt");
-        const ok = await saveNextToVideo(dir, name, serialize(resultOf(it).sub, "srt"));
-        toast(ok ? `${t("saved")}: ${name}` : name);
+        const saved = await saveNextToVideo(dir, name, serialize(resultOf(it).sub, "srt"));
+        if (saved) ok(`${t("saved")}: ${name}`); else toast(name);
       }
     } catch (e) {
       if (!(e instanceof DOMException && e.name === "AbortError")) toast(e instanceof Error ? e.message : String(e), "error");

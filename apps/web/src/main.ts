@@ -1,6 +1,6 @@
 import "./style.css";
 import { h } from "./dom";
-import { initialLang, setLang, t } from "./i18n";
+import { getSkin, initialLang, setLang, setSkin, t } from "./i18n";
 import { defaultSettings, notify, onChange, state } from "./state";
 import { kvGet } from "./store";
 import { filesView } from "./views/files";
@@ -16,7 +16,7 @@ function render() {
   const keep = active?.id;
   const view = state.tab === "files" ? filesView() : state.tab === "editor" ? editorView() : state.tab === "sources" ? sourcesView() : settingsView();
   app.replaceChildren(
-    h("header", {}, h("h1", {}, t("appName")), h("p", {}, t("tagline"))),
+    h("header", {}, getSkin() === "starwars" ? h("p", { class: "intro" }, t("farAway")) : null, h("h1", {}, t("appName")), h("p", { class: "tagline" }, t("tagline"))),
     h("nav", { role: "tablist", "aria-label": t("appName") }, ...TABS.map(([id, key]) =>
       h("button", { role: "tab", id: "tab-" + id, "aria-selected": String(state.tab === id), class: state.tab === id ? "tab on" : "tab", onclick: () => { state.tab = id; notify(); } }, t(key)))),
     h("main", { role: "tabpanel", "aria-labelledby": "tab-" + state.tab }, view),
@@ -29,6 +29,7 @@ async function boot() {
   state.settings = { ...defaultSettings(initialLang()), ...saved };
   if (!state.settings.osKey) state.settings.osKey = defaultSettings("en").osKey;
   setLang(state.settings.uiLang);
+  setSkin(state.settings.skin === "classic" ? "classic" : "starwars");
   applyTheme();
   initSources();
   onChange(render);

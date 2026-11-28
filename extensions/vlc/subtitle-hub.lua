@@ -11,7 +11,7 @@ License: MPL-2.0. Lua 5.1 to 5.5. VLC 4 is not tested.
 Install: see docs/vlc.md. Rule for this file: the top level only defines things. It reads no global.
 --]]
 
-local VERSION = "0.9.3"
+local VERSION = "0.10.0"
 -- Public key of the project owner (anonymous use is allowed on it, daily quota shared by all users).
 -- You can replace it in subtitle-hub.conf with a line: apikey=YOUR_KEY
 local DEFAULT_KEY = "TdJ4T4soAhlw9QhT8vjYP3z9J2l0RLIO"
@@ -1050,9 +1050,9 @@ SH.file_exists = file_exists
 -- Settings in the VLC user data folder: key=value lines. ------------------------------------------------
 local CONF_DEFAULTS = {
   site = DEFAULT_SITE, lang = "en", lang2 = "", lang3 = "", to = "", apikey = "", username = "", password = "",
-  behavior = "save_load", langext = "yes", removetags = "no", source_os = "yes", source_gd = "yes", source_yts = "yes", autoupdate = "yes", updfail = "0", ui = "auto",
+  behavior = "save_load", langext = "yes", removetags = "no", source_os = "yes", source_gd = "yes", source_yts = "yes", autoupdate = "yes", updfail = "0", ui = "auto", skin = "starwars",
 }
-local CONF_KEYS = { "site", "lang", "lang2", "lang3", "to", "apikey", "username", "password", "behavior", "langext", "removetags", "source_os", "source_gd", "source_yts", "autoupdate", "updfail", "ui" }
+local CONF_KEYS = { "site", "lang", "lang2", "lang3", "to", "apikey", "username", "password", "behavior", "langext", "removetags", "source_os", "source_gd", "source_yts", "autoupdate", "updfail", "ui", "skin" }
 SH.CONF_KEYS = CONF_KEYS
 
 local function conf_path() return vlc.config.userdatadir() .. "/subtitle-hub.conf" end
@@ -1106,6 +1106,8 @@ local TR = {
     ["Save and load"] = "Guardar y cargar", ["Load only"] = "Solo cargar", ["Save only"] = "Solo guardar", ["Yes"] = "Sí", ["No"] = "No", ["(none)"] = "(ninguno)", ["Auto"] = "Automático",
     ["SubtitleHub update"] = "Actualización de SubtitleHub", ["New version: SubtitleHub V"] = "Versión nueva: SubtitleHub V", ["You have: V"] = "Tienes: V",
     ["obywans — in honour of the master, Obi-Wan Kenobi. Hello there!"] = "obywans — en honor al maestro Obi-Wan Kenobi. Hello there!",
+    ["May the Force be with you."] = "Que la Fuerza te acompañe.", ["I have a bad feeling about this. "] = "Tengo un mal presentimiento sobre esto. ", ["These aren't the droids you're looking for."] = "Estos no son los droides que buscáis.", ["A new hope!"] = "¡Una nueva esperanza!", [" The Force is strong with this one."] = " La Fuerza es fuerte en este.",
+    ["Skin"] = "Skin", ["Classic"] = "Clásico", ["Star Wars"] = "Star Wars",
     ["Update now"] = "Actualizar ahora", ["Update and restart VLC"] = "Actualizar y reiniciar VLC", ["Restarting VLC..."] = "Reiniciando VLC...", ["Could not restart VLC. Close and reopen it."] = "No se pudo reiniciar VLC. Ciérralo y ábrelo de nuevo.", ["Later"] = "Más tarde", ["Installing..."] = "Instalando...", ["Updated to V"] = "Actualizado a V",
     ["Close and reopen SubtitleHub."] = "Cierra y vuelve a abrir SubtitleHub.", ["Update failed."] = "Falló la actualización.", ["A backup (.bak) is kept."] = "Se guarda una copia de seguridad (.bak).",
     ["No video is playing."] = "No hay ningún vídeo en reproducción.", ["This is not a local file. Hash search is off."] = "No es un archivo local. La búsqueda por hash no está disponible.",
@@ -1138,6 +1140,8 @@ local TR = {
     ["Save and load"] = "Salvează și încarcă", ["Load only"] = "Doar încarcă", ["Save only"] = "Doar salvează", ["Yes"] = "Da", ["No"] = "Nu", ["(none)"] = "(niciunul)", ["Auto"] = "Automat",
     ["SubtitleHub update"] = "Actualizare SubtitleHub", ["New version: SubtitleHub V"] = "Versiune nouă: SubtitleHub V", ["You have: V"] = "Ai: V",
     ["obywans — in honour of the master, Obi-Wan Kenobi. Hello there!"] = "obywans — în cinstea maestrului Obi-Wan Kenobi. Hello there!",
+    ["May the Force be with you."] = "Fie ca Forța să fie cu tine.", ["I have a bad feeling about this. "] = "Am o presimțire proastă în legătură cu asta. ", ["These aren't the droids you're looking for."] = "Acestea nu sunt droizii pe care îi căutați.", ["A new hope!"] = "O nouă speranță!", [" The Force is strong with this one."] = " Forța este puternică în acesta.",
+    ["Skin"] = "Skin", ["Classic"] = "Clasic", ["Star Wars"] = "Star Wars",
     ["Update now"] = "Actualizează acum", ["Update and restart VLC"] = "Actualizează și repornește VLC", ["Restarting VLC..."] = "Se repornește VLC...", ["Could not restart VLC. Close and reopen it."] = "VLC nu a putut fi repornit. Închide-l și deschide-l din nou.", ["Later"] = "Mai târziu", ["Installing..."] = "Se instalează...", ["Updated to V"] = "Actualizat la V",
     ["Close and reopen SubtitleHub."] = "Închide și redeschide SubtitleHub.", ["Update failed."] = "Actualizarea a eșuat.", ["A backup (.bak) is kept."] = "Se păstrează o copie de siguranță (.bak).",
     ["No video is playing."] = "Niciun videoclip nu rulează.", ["This is not a local file. Hash search is off."] = "Nu este un fișier local. Căutarea după hash nu este disponibilă.",
@@ -1158,6 +1162,7 @@ local TR = {
 SH.TR = TR
 
 local ui_lang = "en"
+local skin_sw = true -- skin "starwars" (film lines) or "classic" (plain)
 
 -- "es_ES.UTF-8" -> "es", "ro_RO" -> "ro", anything else -> "en".
 function SH.ui_from_locale(getenv)
@@ -1172,6 +1177,7 @@ function SH.set_ui(c)
   local u = c and c.ui or "auto"
   if u ~= "es" and u ~= "ro" and u ~= "en" then u = SH.ui_from_locale(os.getenv) end
   ui_lang = u
+  skin_sw = not (c and c.skin == "classic")
   return u
 end
 
@@ -1181,6 +1187,11 @@ local function T(s)
   return (t and t[s]) or s
 end
 SH.T = T
+
+-- Film lines of the Star Wars skin. In the classic skin they are empty.
+local function Q(s) return skin_sw and T(s) or "" end                 -- the line, or nothing
+local function QS(s) return skin_sw and (" " .. T(s)) or "" end        -- the line after a space, or nothing
+SH.Q, SH.QS = Q, QS
 
 -- VLC extension interface ------------------------------------------------------------------
 
@@ -1282,7 +1293,7 @@ local function do_search(by_hash)
     if not h then status(T("No hash: ") .. tostring(size) .. T(". Use Search by name.")); return end
     status(T("Searching by hash..."))
     local list, err = run_search({ languages = langs, hash = h }, prefs)
-    if not list then show_results({}); status(T("Search failed: ") .. tostring(err)); return end
+    if not list then show_results({}); status(Q("I have a bad feeling about this. ") .. T("Search failed: ") .. tostring(err)); return end
     if #list > 0 then
       show_results(list)
       status(#list .. T(" result(s) by hash. Pick one and click Download."))
@@ -1303,10 +1314,10 @@ local function do_search(by_hash)
   if title == "" then status(T("Type a title first.")); return end
   status(T("Searching by name..."))
   local list, notes = run_search({ languages = langs, query = title, season = season, episode = episode }, prefs)
-  if not list then show_results({}); status(T("Search failed: ") .. tostring(notes)); return end
+  if not list then show_results({}); status(Q("I have a bad feeling about this. ") .. T("Search failed: ") .. tostring(notes)); return end
   show_results(list)
   local extra = (type(notes) == "table" and #notes > 0) and (" " .. table.concat(notes, " ")) or ""
-  status(#list == 0 and (T("No results.") .. extra) or (#list .. T(" result(s). Pick one and click Download.") .. extra))
+  status(#list == 0 and ((skin_sw and T("These aren't the droids you're looking for.") or T("No results.")) .. extra) or (#list .. T(" result(s). Pick one and click Download.") .. extra))
 end
 
 local function on_download()
@@ -1330,12 +1341,12 @@ local function on_download()
     msg, err = SH.download(r, cache, api_key(), body)
     if msg then target = cache end
   end
-  if not msg then status(T("Download failed: ") .. tostring(err)); return end
+  if not msg then status(Q("I have a bad feeling about this. ") .. T("Download failed: ") .. tostring(err)); return end
   if conf.removetags == "yes" then SH.clean_tags(target) end
   local name = select(2, SH.split_path(target))
-  if conf.behavior == "save_only" then status(T("Saved ") .. name .. ". " .. msg); return end
+  if conf.behavior == "save_only" then status(T("Saved ") .. name .. ". " .. msg .. QS("May the Force be with you.")); return end
   vlc.input.add_subtitle(target, true)
-  status(T("Loaded ") .. name .. ". " .. msg)
+  status(T("Loaded ") .. name .. ". " .. msg .. QS("May the Force be with you."))
 end
 
 local function on_open_web()
@@ -1369,7 +1380,7 @@ local function on_load()
   if typed ~= "" and SH.is_subtitle_path(typed) then
     if not SH.file_exists(typed) then status(T("File not found: ") .. typed); return end
     vlc.input.add_subtitle(typed, true)
-    status(T("Loaded: ") .. select(2, SH.split_path(typed)))
+    status(T("Loaded: ") .. select(2, SH.split_path(typed)) .. QS("May the Force be with you."))
     return
   end
   local v, why = current_video()
@@ -1387,13 +1398,14 @@ local function on_load()
   local found = SH.find_subtitle(v.path, langs, SH.file_exists, dirs)
   if not found then status(T("No subtitle file found in: ") .. table.concat(dirs, " ; ") .. T(". Type the full path of the file in the box.")); return end
   vlc.input.add_subtitle(found, true)
-  status(T("Loaded: ") .. found)
+  status(T("Loaded: ") .. found .. QS("May the Force be with you."))
 end
 
 -- Settings window ---------------------------------------------------------------------------------
 
 local BEHAVIORS = { { "save_load", "Save and load" }, { "load_only", "Load only" }, { "save_only", "Save only" } }
 local YESNO = { { "yes", "Yes" }, { "no", "No" } }
+local SKIN_CHOICES = { { "starwars", "Star Wars" }, { "classic", "Classic" } }
 local UI_CHOICES = { { "auto", "Auto" }, { "en", "English" }, { "es", "Español" }, { "ro", "Română" } }
 
 local function fill_choice(widget, choices, current)
@@ -1435,6 +1447,9 @@ local function show_config()
   dlg:add_label(T("Interface language"), 1, 11, 1, 1)
   w.ui = dlg:add_dropdown(2, 11, 2, 1)
   fill_choice(w.ui, UI_CHOICES, conf.ui)
+  dlg:add_label(T("Skin"), 1, 12, 1, 1)
+  w.skin = dlg:add_dropdown(2, 12, 2, 1)
+  fill_choice(w.skin, SKIN_CHOICES, conf.skin)
   dlg:add_label(T("Check for updates at start"), 1, 10, 1, 1)
   w.autoupdate = dlg:add_dropdown(2, 10, 2, 1)
   fill_choice(w.autoupdate, YESNO, conf.autoupdate)
@@ -1452,15 +1467,16 @@ local function show_config()
     c.source_yts = YESNO[tonumber((w.source_yts:get_value())) or 1][1]
     c.autoupdate = YESNO[tonumber((w.autoupdate:get_value())) or 1][1]
     c.ui = UI_CHOICES[tonumber((w.ui:get_value())) or 1][1]
+    c.skin = SKIN_CHOICES[tonumber((w.skin:get_value())) or 1][1]
     SH.set_ui(c)
     conf = c
     session.token = nil
     session.base = API
     SH.save_conf(c)
-    show_main(T("Settings saved."))
-  end, 2, 12, 1, 1)
-  dlg:add_button(T("Back"), function() show_main() end, 3, 12, 1, 1)
-  dlg:add_label(T("Login is optional (more quota). SubtitleHub V") .. VERSION, 1, 13, 3, 1)
+    show_main(T("Settings saved.") .. QS("May the Force be with you."))
+  end, 2, 13, 1, 1)
+  dlg:add_button(T("Back"), function() show_main() end, 3, 13, 1, 1)
+  dlg:add_label(T("Login is optional (more quota). SubtitleHub V") .. VERSION, 1, 14, 3, 1)
 end
 
 -- Main window ---------------------------------------------------------------------------------
@@ -1516,31 +1532,32 @@ local function show_update(info)
   if dlg then dlg:delete() end
   w = {}
   dlg = vlc.dialog(T("SubtitleHub update"))
-  dlg:add_label(T("New version: SubtitleHub V") .. info.version, 1, 1, 2, 1)
-  dlg:add_label(T("You have: V") .. VERSION, 1, 2, 2, 1)
+  dlg:add_label(Q("A new hope!"), 1, 1, 2, 1)
+  dlg:add_label(T("New version: SubtitleHub V") .. info.version, 1, 2, 2, 1)
+  dlg:add_label(T("You have: V") .. VERSION, 1, 3, 2, 1)
   local function install(restart)
     w.status:set_text(T("Installing..."))
     w.hint:set_text("")
     if dlg.update then dlg:update() end
     local ok, err = SH.install_update(info, SH.self_path(), vlc.config.userdatadir() .. "/subtitle-hub-update.lua")
     if not ok then
-      w.status:set_text(T("Update failed."))
+      w.status:set_text(Q("I have a bad feeling about this. ") .. T("Update failed."))
       w.hint:set_text(tostring(err):sub(1, 90))
       return
     end
-    w.status:set_text(T("Updated to V") .. info.version .. ".")
+    w.status:set_text(T("Updated to V") .. info.version .. "." .. (skin_sw and T(" The Force is strong with this one.") or ""))
     if not restart then w.hint:set_text(T("Close and reopen SubtitleHub.")); return end
     w.hint:set_text(T("Restarting VLC..."))
     if dlg.update then dlg:update() end
     local started, why = SH.restart_vlc(nil, vlc.config.datadir(), vlc.config.userdatadir())
     if not started then w.hint:set_text(T("Could not restart VLC. Close and reopen it.") .. " (" .. tostring(why) .. ")") end
   end
-  dlg:add_button(T("Update and restart VLC"), function() install(true) end, 1, 3, 2, 1)
-  dlg:add_button(T("Update now"), function() install(false) end, 1, 4, 1, 1)
-  dlg:add_button(T("Later"), function() show_main() end, 2, 4, 1, 1)
-  w.status = dlg:add_label("", 1, 5, 2, 1)
-  w.hint = dlg:add_label("", 1, 6, 2, 1)
-  dlg:add_label(T("A backup (.bak) is kept."), 1, 7, 2, 1)
+  dlg:add_button(T("Update and restart VLC"), function() install(true) end, 1, 4, 2, 1)
+  dlg:add_button(T("Update now"), function() install(false) end, 1, 5, 1, 1)
+  dlg:add_button(T("Later"), function() show_main() end, 2, 5, 1, 1)
+  w.status = dlg:add_label("", 1, 6, 2, 1)
+  w.hint = dlg:add_label("", 1, 7, 2, 1)
+  dlg:add_label(T("A backup (.bak) is kept."), 1, 8, 2, 1)
 end
 
 function activate()

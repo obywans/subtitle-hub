@@ -7,7 +7,7 @@ const en = {
   dropTitle: "Drop subtitle files here",
   dropHint: "SRT, VTT, ASS, SSA, SUB, SBV. You can add many files.",
   chooseFiles: "Choose files",
-  noFiles: "No files yet.",
+  noFiles: "Hello there! Drop a subtitle file.",
   cues: "cues", issues: "issues", remove: "Remove", edit: "Edit", download: "Download",
   convertTo: "Convert to", sameFormat: "Keep format",
   translateFrom: "From", translateTo: "Translate to", auto: "Detect automatically", noTranslate: "Do not translate",
@@ -16,11 +16,11 @@ const en = {
   engineLocal: "local", engineBrowser: "browser", engineQuota: "online, quota",
   privacy: "Privacy",
   modelDownload: "The first translation downloads a model (about 20 MB per direction). It is kept in your browser.",
-  done: "Done", working: "Working", failed: "Failed", queued: "Waiting",
+  done: "May the Force be with you", working: "Do or do not. There is no try", failed: "I have a bad feeling about this", queued: "Patience you must have",
   errNoLang: "Source language unknown. Choose it in the list.",
   errNoModel: "This engine cannot translate this language pair.",
   errParse: "Cannot read this file.",
-  partialErrors: "Some cues could not be translated and keep their original text.",
+  partialErrors: "I sense a disturbance in the Force: some cues could not be translated and keep their original text.",
   // editor
   pickFile: "Choose a file in the Files tab to edit it.",
   undo: "Undo", redo: "Redo", save: "Apply to file",
@@ -31,7 +31,7 @@ const en = {
   findReplace: "Find and replace", find: "Find", replaceWith: "Replace with", regex: "Regex", matchCase: "Match case",
   replaceAll: "Replace all", replaced: "replaced",
   split: "Split", merge: "Merge with next", del: "Delete", add: "Add cue",
-  validate: "Check", fixOverlaps: "Fix overlaps", noIssues: "No problems found.",
+  validate: "Check", fixOverlaps: "Fix overlaps", noIssues: "The Force is calm. No problems found.",
   start: "Start", end: "End", text: "Text",
   page: "Page", preview: "Preview", loadVideo: "Load a video to preview (stays on your device)",
   // sources
@@ -43,7 +43,7 @@ const en = {
   results: "Results", use: "Use", hashMatch: "Exact match", fromVideo: "From VLC",
   saveNextToVideo: "Save next to the video", folderDiffers: "The video folder is different. Continue?", replaceFile: "already exists. Replace it?", saved: "Saved", pickFolder: "Choose the video folder",
   // settings
-  language: "Interface language", theme: "Theme", themeAuto: "System", themeLight: "Light", themeDark: "Dark",
+  language: "Interface language", theme: "Theme", themeAuto: "System", themeLight: "Light side", themeDark: "Dark side",
   myMemoryOk: "I agree to send subtitle text to MyMemory (online, daily quota).",
   email: "Email for MyMemory (raises the quota, optional)",
   settingsSaved: "Settings saved.",
@@ -54,7 +54,9 @@ const en = {
   engineHelpMyMemory: "Online service with a daily limit. Your subtitle text is sent to it. Use it only if the other two do not have your language. You must agree in Settings.",
   engineNoLang: "The SubtitleHub translator does not have the language that VLC asked for. Choose “Google Chrome translator” or MyMemory in Engine.",
   tribute: "obywans — in honour of the master, Obi-Wan Kenobi. Hello there!",
-  vlcTitle: "From VLC", vlcStep1: "Click “Find the subtitle next to the video”. Your browser asks to see the video folder: allow it (once). Do not open the file with a double click in Explorer: that only asks for a program.", vlcFind: "Find the subtitle next to the video", vlcNotFound: "No subtitle file found next to the video. Choose it with the box below.", vlcStep2: "SubtitleHub translates it to the language you pick, on your device.", vlcStep3: "Click “Save next to the video”. Then, in VLC, click “Load subtitle”.", vlcNeedFile: "Add the subtitle file first.", vlcFindOnline: "Find subtitles online",
+  forceWith: "May the Force be with you.", badFeeling: "I have a bad feeling about this.", droids: "These aren't the droids you're looking for.", farAway: "A long time ago, in a galaxy far, far away…",
+  skinLabel: "Skin", skinStarWars: "Star Wars", skinClassic: "Classic (plain)",
+  vlcTitle: "From VLC", vlcStep1: "Click “Find the subtitle next to the video”. Your browser asks to see the video folder: allow it (once). Do not open the file with a double click in Explorer: that only asks for a program.", vlcFind: "Find the subtitle next to the video", vlcNotFound: "These aren't the droids you're looking for. No subtitle file found next to the video. Choose it with the box below.", vlcStep2: "SubtitleHub translates it to the language you pick, on your device.", vlcStep3: "Click “Save next to the video”. Then, in VLC, click “Load subtitle”.", vlcNeedFile: "Add the subtitle file first.", vlcFindOnline: "Find subtitles online",
   footer: "Free and open. Nobody has to sign up anywhere, and nobody has to pay for a free service. No ads. We do not seek credit or a name: every source keeps its own credit.",
 };
 export type Key = keyof typeof en;
@@ -66,7 +68,7 @@ const es: Record<Key, string> = {
   dropTitle: "Suelta aquí los archivos de subtítulos",
   dropHint: "SRT, VTT, ASS, SSA, SUB, SBV. Puedes añadir varios archivos.",
   chooseFiles: "Elegir archivos",
-  noFiles: "Todavía no hay archivos.",
+  noFiles: "Hello there! Suelta un archivo de subtítulos.",
   cues: "subtítulos", issues: "avisos", remove: "Quitar", edit: "Editar", download: "Descargar",
   convertTo: "Convertir a", sameFormat: "Mantener formato",
   translateFrom: "Desde", translateTo: "Traducir a", auto: "Detectar automáticamente", noTranslate: "No traducir",
@@ -75,11 +77,11 @@ const es: Record<Key, string> = {
   engineLocal: "local", engineBrowser: "navegador", engineQuota: "en línea, con cuota",
   privacy: "Privacidad",
   modelDownload: "La primera traducción descarga un modelo (unos 20 MB por dirección). Se guarda en tu navegador.",
-  done: "Hecho", working: "En curso", failed: "Error", queued: "En espera",
+  done: "Que la Fuerza te acompañe", working: "Hazlo o no lo hagas, pero no lo intentes", failed: "Tengo un mal presentimiento sobre esto", queued: "La paciencia debes tener",
   errNoLang: "Idioma de origen desconocido. Elígelo en la lista.",
   errNoModel: "Este motor no puede traducir este par de idiomas.",
   errParse: "No se puede leer este archivo.",
-  partialErrors: "Algunos subtítulos no se tradujeron y conservan el texto original.",
+  partialErrors: "Siento una perturbación en la Fuerza: algunos subtítulos no se pudieron traducir y conservan el texto original.",
   pickFile: "Elige un archivo en la pestaña Archivos para editarlo.",
   undo: "Deshacer", redo: "Rehacer", save: "Aplicar al archivo",
   shiftAll: "Desplazar todo (ms)", shiftBack: "Adelantar", shiftFwd: "Retrasar",
@@ -89,7 +91,7 @@ const es: Record<Key, string> = {
   findReplace: "Buscar y reemplazar", find: "Buscar", replaceWith: "Reemplazar por", regex: "Regex", matchCase: "Distinguir mayúsculas",
   replaceAll: "Reemplazar todo", replaced: "reemplazos",
   split: "Dividir", merge: "Unir con el siguiente", del: "Borrar", add: "Añadir subtítulo",
-  validate: "Comprobar", fixOverlaps: "Corregir solapamientos", noIssues: "No hay problemas.",
+  validate: "Comprobar", fixOverlaps: "Corregir solapamientos", noIssues: "La Fuerza está en calma. No hay problemas.",
   start: "Inicio", end: "Fin", text: "Texto",
   page: "Página", preview: "Vista previa", loadVideo: "Carga un vídeo para la vista previa (se queda en tu dispositivo)",
   osKey: "Clave de API de OpenSubtitles", osUser: "Usuario", osPass: "Contraseña", osHelp: "Necesitas tu propia clave gratuita de opensubtitles.com. La clave se queda en este navegador.",
@@ -99,7 +101,7 @@ const es: Record<Key, string> = {
   search: "Buscar", query: "Título", season: "Temporada", episode: "Episodio", languages: "Idiomas (códigos, separados por coma)",
   results: "Resultados", use: "Usar", hashMatch: "Coincidencia exacta", fromVideo: "Desde VLC",
   saveNextToVideo: "Guardar junto al vídeo", folderDiffers: "La carpeta del vídeo es otra. ¿Continuar?", replaceFile: "ya existe. ¿Reemplazarlo?", saved: "Guardado", pickFolder: "Elige la carpeta del vídeo",
-  language: "Idioma de la interfaz", theme: "Tema", themeAuto: "Sistema", themeLight: "Claro", themeDark: "Oscuro",
+  language: "Idioma de la interfaz", theme: "Tema", themeAuto: "Sistema", themeLight: "Lado luminoso", themeDark: "Lado oscuro",
   myMemoryOk: "Acepto enviar el texto de los subtítulos a MyMemory (en línea, con cuota diaria).",
   email: "Correo para MyMemory (sube la cuota, opcional)",
   settingsSaved: "Ajustes guardados.",
@@ -110,7 +112,9 @@ const es: Record<Key, string> = {
   engineHelpMyMemory: "Servicio en línea con límite diario. Tu texto de subtítulos se envía a ese servicio. Úsalo solo si los otros dos no tienen tu idioma. Debes aceptarlo en Ajustes.",
   engineNoLang: "El traductor de SubtitleHub no tiene el idioma que pidió VLC. Elige «Traductor de Google Chrome» o MyMemory en Motor.",
   tribute: "obywans — en honor al maestro Obi-Wan Kenobi. Hello there!",
-  vlcTitle: "Desde VLC", vlcStep1: "Pulsa «Buscar el subtítulo junto al vídeo». El navegador pide ver la carpeta del vídeo: permítelo (una vez). No abras el archivo con doble clic en el Explorador: eso solo pregunta por un programa.", vlcFind: "Buscar el subtítulo junto al vídeo", vlcNotFound: "No hay ningún subtítulo junto al vídeo. Elígelo con la caja de abajo.", vlcStep2: "SubtitleHub lo traduce al idioma que elijas, en tu dispositivo.", vlcStep3: "Pulsa «Guardar junto al vídeo». Luego, en VLC, pulsa «Cargar subtítulo».", vlcNeedFile: "Añade primero el archivo de subtítulos.", vlcFindOnline: "Buscar subtítulos en línea",
+  forceWith: "Que la Fuerza te acompañe.", badFeeling: "Tengo un mal presentimiento sobre esto.", droids: "Estos no son los droides que buscáis.", farAway: "Hace mucho tiempo, en una galaxia muy, muy lejana…",
+  skinLabel: "Skin", skinStarWars: "Star Wars", skinClassic: "Clásico (sencillo)",
+  vlcTitle: "Desde VLC", vlcStep1: "Pulsa «Buscar el subtítulo junto al vídeo». El navegador pide ver la carpeta del vídeo: permítelo (una vez). No abras el archivo con doble clic en el Explorador: eso solo pregunta por un programa.", vlcFind: "Buscar el subtítulo junto al vídeo", vlcNotFound: "Estos no son los droides que buscáis. No hay ningún subtítulo junto al vídeo. Elígelo con la caja de abajo.", vlcStep2: "SubtitleHub lo traduce al idioma que elijas, en tu dispositivo.", vlcStep3: "Pulsa «Guardar junto al vídeo». Luego, en VLC, pulsa «Cargar subtítulo».", vlcNeedFile: "Añade primero el archivo de subtítulos.", vlcFindOnline: "Buscar subtítulos en línea",
   footer: "Libre y gratuito. Nadie tiene que registrarse en ningún sitio ni pagar por un servicio gratuito. Sin publicidad. No buscamos mérito ni nombre: cada fuente conserva el suyo.",
 };
 
@@ -121,7 +125,7 @@ const ro: Record<Key, string> = {
   dropTitle: "Trage aici fișierele de subtitrare",
   dropHint: "SRT, VTT, ASS, SSA, SUB, SBV. Poți adăuga mai multe fișiere.",
   chooseFiles: "Alege fișiere",
-  noFiles: "Niciun fișier încă.",
+  noFiles: "Hello there! Trage un fișier de subtitrare.",
   cues: "replici", issues: "avertismente", remove: "Elimină", edit: "Editează", download: "Descarcă",
   convertTo: "Convertește în", sameFormat: "Păstrează formatul",
   translateFrom: "Din", translateTo: "Tradu în", auto: "Detectează automat", noTranslate: "Nu traduce",
@@ -130,11 +134,11 @@ const ro: Record<Key, string> = {
   engineLocal: "local", engineBrowser: "browser", engineQuota: "online, cu cotă",
   privacy: "Confidențialitate",
   modelDownload: "Prima traducere descarcă un model (aproximativ 20 MB pe direcție). Rămâne salvat în browser.",
-  done: "Gata", working: "În lucru", failed: "Eșuat", queued: "În așteptare",
+  done: "Fie ca Forța să fie cu tine", working: "Fă sau nu face, nu există încercare", failed: "Am o presimțire proastă în legătură cu asta", queued: "Răbdare trebuie să ai",
   errNoLang: "Limba sursă este necunoscută. Alege-o din listă.",
   errNoModel: "Acest motor nu poate traduce această pereche de limbi.",
   errParse: "Fișierul nu poate fi citit.",
-  partialErrors: "Unele replici nu au putut fi traduse și păstrează textul original.",
+  partialErrors: "Simt o perturbare în Forță: unele replici nu au putut fi traduse și păstrează textul original.",
   pickFile: "Alege un fișier în fila Fișiere pentru a-l edita.",
   undo: "Anulează modificarea", redo: "Refă", save: "Aplică în fișier",
   shiftAll: "Mută tot (ms)", shiftBack: "Mai devreme", shiftFwd: "Mai târziu",
@@ -144,7 +148,7 @@ const ro: Record<Key, string> = {
   findReplace: "Caută și înlocuiește", find: "Caută", replaceWith: "Înlocuiește cu", regex: "Regex", matchCase: "Respectă majusculele",
   replaceAll: "Înlocuiește tot", replaced: "înlocuiri",
   split: "Împarte", merge: "Unește cu următoarea", del: "Șterge", add: "Adaugă replică",
-  validate: "Verifică", fixOverlaps: "Corectează suprapunerile", noIssues: "Nicio problemă găsită.",
+  validate: "Verifică", fixOverlaps: "Corectează suprapunerile", noIssues: "Forța este calmă. Nicio problemă găsită.",
   start: "Început", end: "Sfârșit", text: "Text",
   page: "Pagina", preview: "Previzualizare", loadVideo: "Încarcă un video pentru previzualizare (rămâne pe dispozitivul tău)",
   osKey: "Cheie API OpenSubtitles", osUser: "Utilizator", osPass: "Parolă", osHelp: "Ai nevoie de propria cheie gratuită de la opensubtitles.com. Cheia rămâne în acest browser.",
@@ -154,7 +158,7 @@ const ro: Record<Key, string> = {
   search: "Caută", query: "Titlu", season: "Sezon", episode: "Episod", languages: "Limbi (coduri, separate prin virgulă)",
   results: "Rezultate", use: "Folosește", hashMatch: "Potrivire exactă", fromVideo: "Din VLC",
   saveNextToVideo: "Salvează lângă video", folderDiffers: "Folderul videoclipului este altul. Continui?", replaceFile: "există deja. Îl înlocuiești?", saved: "Salvat", pickFolder: "Alege folderul videoclipului",
-  language: "Limba interfeței", theme: "Temă", themeAuto: "Sistem", themeLight: "Luminoasă", themeDark: "Întunecată",
+  language: "Limba interfeței", theme: "Temă", themeAuto: "Sistem", themeLight: "Partea luminoasă", themeDark: "Partea întunecată",
   myMemoryOk: "Sunt de acord să trimit textul subtitrării către MyMemory (online, cu cotă zilnică).",
   email: "E-mail pentru MyMemory (mărește cota, opțional)",
   settingsSaved: "Setări salvate.",
@@ -165,15 +169,27 @@ const ro: Record<Key, string> = {
   engineHelpMyMemory: "Serviciu online cu limită zilnică. Textul subtitrării este trimis către acesta. Folosește-l doar dacă celelalte două nu au limba ta. Trebuie să fii de acord în Setări.",
   engineNoLang: "Traducătorul SubtitleHub nu are limba cerută de VLC. Alege „Traducătorul Google Chrome” sau MyMemory la Motor.",
   tribute: "obywans — în cinstea maestrului Obi-Wan Kenobi. Hello there!",
-  vlcTitle: "Din VLC", vlcStep1: "Apasă „Caută subtitrarea de lângă video”. Browserul cere să vadă folderul videoclipului: permite (o singură dată). Nu deschide fișierul cu dublu clic în Explorer: asta doar întreabă cu ce program să-l deschidă.", vlcFind: "Caută subtitrarea de lângă video", vlcNotFound: "Nu s-a găsit nicio subtitrare lângă video. Alege-o cu caseta de mai jos.", vlcStep2: "SubtitleHub îl traduce în limba aleasă, pe dispozitivul tău.", vlcStep3: "Apasă „Salvează lângă video”. Apoi, în VLC, apasă „Încarcă subtitrarea”.", vlcNeedFile: "Adaugă mai întâi fișierul de subtitrare.", vlcFindOnline: "Caută subtitrări online",
+  forceWith: "Fie ca Forța să fie cu tine.", badFeeling: "Am o presimțire proastă în legătură cu asta.", droids: "Acestea nu sunt droizii pe care îi căutați.", farAway: "Cu mult timp în urmă, într-o galaxie îndepărtată, foarte îndepărtată…",
+  skinLabel: "Skin", skinStarWars: "Star Wars", skinClassic: "Clasic (simplu)",
+  vlcTitle: "Din VLC", vlcStep1: "Apasă „Caută subtitrarea de lângă video”. Browserul cere să vadă folderul videoclipului: permite (o singură dată). Nu deschide fișierul cu dublu clic în Explorer: asta doar întreabă cu ce program să-l deschidă.", vlcFind: "Caută subtitrarea de lângă video", vlcNotFound: "Acestea nu sunt droizii pe care îi căutați. Nu s-a găsit nicio subtitrare lângă video. Alege-o cu caseta de mai jos.", vlcStep2: "SubtitleHub îl traduce în limba aleasă, pe dispozitivul tău.", vlcStep3: "Apasă „Salvează lângă video”. Apoi, în VLC, apasă „Încarcă subtitrarea”.", vlcNeedFile: "Adaugă mai întâi fișierul de subtitrare.", vlcFindOnline: "Caută subtitrări online",
   footer: "Liber și gratuit. Nimeni nu trebuie să se înregistreze nicăieri sau să plătească pentru un serviciu gratuit. Fără reclame. Nu căutăm merit sau nume: fiecare sursă își păstrează propriul merit.",
 };
 
+// Plain wording for the "classic" skin (no film lines).
+const plain: Record<Lang, Partial<Record<Key, string>>> = {
+  en: { done: "Done", failed: "Failed", queued: "Waiting", working: "Working", noFiles: "No files yet.", partialErrors: "Some cues could not be translated and keep their original text.", noIssues: "No problems found.", vlcNotFound: "No subtitle file found next to the video. Choose it with the box below.", themeLight: "Light", themeDark: "Dark" },
+  es: { done: "Hecho", failed: "Error", queued: "En espera", working: "En curso", noFiles: "Todavía no hay archivos.", partialErrors: "Algunos subtítulos no se tradujeron y conservan el texto original.", noIssues: "No hay problemas.", vlcNotFound: "No hay ningún subtítulo junto al vídeo. Elígelo con la caja de abajo.", themeLight: "Claro", themeDark: "Oscuro" },
+  ro: { done: "Gata", failed: "Eșuat", queued: "În așteptare", working: "În lucru", noFiles: "Niciun fișier încă.", partialErrors: "Unele replici nu au putut fi traduse și păstrează textul original.", noIssues: "Nicio problemă găsită.", vlcNotFound: "Nu s-a găsit nicio subtitrare lângă video. Alege-o cu caseta de mai jos.", themeLight: "Luminoasă", themeDark: "Întunecată" },
+};
 const dict = { en, es, ro } as Record<Lang, Record<Key, string>>;
 let current: Lang = "en";
 export const setLang = (l: Lang) => { current = l; document.documentElement.lang = l; };
 export const getLang = () => current;
-export const t = (k: Key): string => dict[current][k] ?? dict.en[k];
+export type Skin = "starwars" | "classic";
+let skin: Skin = "starwars";
+export const setSkin = (s: Skin) => { skin = s; document.documentElement.dataset.skin = s; };
+export const getSkin = () => skin;
+export const t = (k: Key): string => (skin === "classic" && plain[current][k]) || dict[current][k] || dict.en[k];
 export const initialLang = (): Lang => {
   const l = navigator.language.toLowerCase();
   return l.startsWith("es") ? "es" : l.startsWith("ro") ? "ro" : "en";

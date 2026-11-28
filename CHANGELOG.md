@@ -2,6 +2,15 @@
 
 Versions follow Semantic Versioning. To release: update the version in `package.json`, move the notes below, then push a tag `vX.Y.Z`. The release workflow packs the VLC extension.
 
+## 0.10.0
+
+- **Skins.** New setting "Skin" in the web app and in the VLC extension: **Star Wars** (default) or **Classic**.
+- **Star Wars skin, web app:** an original design made only with CSS (space with stars, gold spaced titles, a lightsaber line under the header, saber colors for buttons, success and errors, a small opening line, and a "Light side" sand theme). Film lines replace plain messages: "May the Force be with you." (success, saved), "I have a bad feeling about this." (errors), "Patience you must have" (waiting), "Do or do not. There is no try" (working), "I sense a disturbance in the Force" (partial errors), "These aren't the droids you're looking for." (not found), "Hello there!" (no files). The favicon is a lightsaber drawn for this project.
+- **Star Wars skin, VLC extension:** the same lines in the status line and the update window ("A new hope!").
+- **Classic skin:** the plain look and wording, in both.
+- The lines exist in English, Spanish and Romanian (tested: Spanish and Romanian have the same texts as English).
+- No image, logo or font of the films is used. NOTICE.md says that the lines are quotes used as a tribute.
+
 ## 0.9.3
 
 - A tribute to the master, Obi-Wan Kenobi, because the account is called `obywans`: a line at the bottom of the VLC extension window and of the web page (English, Spanish and Romanian), a "Dedication" section in the README, and a trademark notice in NOTICE.md. No Star Wars image or logo is used. The project is not affiliated with Lucasfilm or Disney.

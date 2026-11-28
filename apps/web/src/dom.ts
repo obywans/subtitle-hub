@@ -1,3 +1,4 @@
+import { getSkin, t } from "./i18n";
 // Tiny DOM helper. Text is always set with textContent or text nodes, never as HTML.
 type Kid = Node | string | null | false | undefined;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -14,12 +15,17 @@ export function h<K extends keyof HTMLElementTagNameMap>(tag: K, props: Record<s
   return el;
 }
 
-export function toast(msg: string, kind: "info" | "error" = "info") {
+export function toast(msg: string, kind: "info" | "ok" | "error" = "info") {
   document.getElementById("live")!.textContent = msg;
-  const el = h("div", { class: "toast " + kind, role: kind === "error" ? "alert" : "status" }, msg);
+  // Success and error carry a short line from the films. Plain information does not.
+  const quote = getSkin() !== "starwars" ? "" : kind === "ok" ? t("forceWith") : kind === "error" ? t("badFeeling") : "";
+  const el = h("div", { class: "toast " + kind, role: kind === "error" ? "alert" : "status" }, quote ? h("strong", {}, quote) : null, quote ? h("br") : null, msg);
   document.body.append(el);
   setTimeout(() => el.remove(), kind === "error" ? 8000 : 3500);
 }
+
+/** A success message with the line "May the Force be with you." */
+export const ok = (msg: string) => toast(msg, "ok");
 
 export function download(name: string, data: BlobPart, type = "text/plain;charset=utf-8") {
   const url = URL.createObjectURL(new Blob([data], { type }));

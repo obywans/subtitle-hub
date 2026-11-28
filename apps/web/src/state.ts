@@ -16,6 +16,8 @@ export interface Item {
 export interface Settings {
   uiLang: Lang;
   theme: "auto" | "light" | "dark";
+  /** Look and wording: "starwars" (default) or "classic" (plain). */
+  skin: "starwars" | "classic";
   engine: "bergamot" | "chrome" | "mymemory";
   myMemoryOk: boolean;
   email: string;
@@ -31,7 +33,7 @@ export interface Settings {
 export const DEFAULT_OS_KEY = "TdJ4T4soAhlw9QhT8vjYP3z9J2l0RLIO";
 
 export const defaultSettings = (uiLang: Lang): Settings => ({
-  uiLang, theme: "auto", engine: "bergamot", myMemoryOk: false, email: "", osKey: DEFAULT_OS_KEY, osUser: "", osPass: "", prefLangs: "es,en", lastTo: "", lastFormat: "",
+  uiLang, theme: "auto", skin: "starwars", engine: "bergamot", myMemoryOk: false, email: "", osKey: DEFAULT_OS_KEY, osUser: "", osPass: "", prefLangs: "es,en", lastTo: "", lastFormat: "",
 });
 
 export const state = {

@@ -41,6 +41,10 @@ The window shows "SubtitleHub v..." at the bottom. Check that the version matche
 
 Settings, "Interface language": Auto, English, Español or Română. Auto follows the system language when VLC passes it (macOS and Linux). On Windows it may stay English: choose the language once in Settings. Names of buttons and messages are translated. A few messages from the services (for example a quota message) stay in English. The web app has the same three languages (Settings tab).
 
+## Skin
+
+Settings, "Skin": **Star Wars** (default) or **Classic**. In the Star Wars skin the status line ends successes with "May the Force be with you.", starts errors with "I have a bad feeling about this.", says "These aren't the droids you're looking for." when there is no result, and the update window opens with "A new hope!". Classic shows plain messages. The film lines are translated to Spanish and Romanian. A VLC window cannot change its colors, so the skin changes only the wording.
+
 ## Console windows on Windows
 
 On Windows, every program that a VLC extension starts (cmd, curl) opens a black console window for a moment. Lua cannot hide it. So the extension starts programs only when there is no other way:

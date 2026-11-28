@@ -2,6 +2,8 @@
 
 Free and open. Nobody has to sign up anywhere, and nobody has to pay for a free service. No ads. We do not seek credit or a name: every source keeps its own credit.
 
+The short lines of the "Star Wars" skin ("May the Force be with you.", "I have a bad feeling about this.", "These aren't the droids you're looking for.", "A new hope!", "Hello there!" and others) are quotes from the films, used as a tribute. They belong to their owners. The look of the skin is original and made only with CSS.
+
 The account name `obywans` is a tribute to Obi-Wan Kenobi. Star Wars and its character names are trademarks of their owners (Lucasfilm Ltd. and The Walt Disney Company). This project is a fan tribute. It is not affiliated with or endorsed by them, and it uses none of their images or logos.
 
 The sources we use and the work we learn from:
