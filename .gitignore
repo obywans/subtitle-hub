@@ -3,3 +3,6 @@ dist
 .DS_Store
 *.log
 apps/web/public/bergamot
+
+# Private chat context saved by tooling; never commit
+CONTEXTO_CHATS/
