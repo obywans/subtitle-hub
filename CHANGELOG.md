@@ -2,6 +2,10 @@
 
 Versions follow Semantic Versioning. To release: update the version in `package.json`, move the notes below, then push a tag `vX.Y.Z`. The release workflow packs the VLC extension.
 
+## 0.13.1 (2026-12-14)
+
+- README: current version, an accurate status of the source sweep, and a contact line. The app and the VLC extension do not change, except for the version number.
+
 ## 0.13.0
 
 - **New source: The Subtitle DB** (thesubtitledb.org, code `TS`). Movies and series, 43 languages (Romanian included), no account, no key. The extension searches by title (and season and episode) and downloads the SRT. No search by video hash. The site allows 1,000 downloads an hour without a key. Turn it off in Settings, "Source: The Subtitle DB".
