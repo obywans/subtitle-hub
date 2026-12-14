@@ -2,6 +2,8 @@
 
 > **Libre y gratuito. Nadie tiene que registrarse en ningún sitio ni pagar por un servicio gratuito. Sin publicidad. No buscamos mérito ni nombre: cada fuente conserva el suyo.**
 
+Versión actual: 0.13.0 (ver [CHANGELOG.md](CHANGELOG.md)). Aplicación web: https://obywans.github.io/subtitle-hub/
+
 Herramientas gratuitas para subtítulos. Traduce, edita y convierte archivos de subtítulos en tu navegador. Tus archivos se quedan en tu dispositivo.
 
 ## Qué incluye
@@ -34,3 +36,7 @@ npm run build
 ```
 
 Más detalles en [README.md](README.md) y en la carpeta [docs](docs).
+
+## Contacto
+
+obywans@gmail.com

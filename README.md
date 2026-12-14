@@ -6,6 +6,8 @@ Free tools for subtitles. Translate, edit and convert subtitle files in your bro
 
 Spanish: [README.es.md](README.es.md)
 
+Current version: 0.13.0 (see the [Changelog](CHANGELOG.md)). Web app: https://obywans.github.io/subtitle-hub/
+
 ## What it has
 
 - **Web app** (GitHub Pages, no server): drag and drop many files, convert between SRT, VTT, ASS, SSA, SUB (MicroDVD) and SBV, translate whole seasons, download one by one or as ZIP, edit with undo and redo, find and replace, shift and re-sync, split and merge, check overlaps, preview on a local video.
@@ -52,7 +54,7 @@ The script closes VLC if it is open, installs, and opens VLC again. On macOS: me
 
 Updates: the extension checks for a new version each time it opens and offers a one-click update (see [docs/vlc.md](docs/vlc.md)).
 
-## Publish the site
+## Publish your own copy of the site
 
 1. Create a public repository and push this code to `main`.
 2. In the repository, open Settings, then Pages, and set Source to GitHub Actions.
@@ -70,11 +72,11 @@ Updates: the extension checks for a new version each time it opens and offers a 
 
 ## Idea
 
-One free place for subtitles, like a torrent of free sources. Each week we look for new free sources, add the ones that work, release a new version, and test old and new versions for bugs. Anyone can help. Anyone can use their own account or key for a source. Nobody has to.
+One free place for subtitles, like a torrent of free sources. We look for new free sources, test each with real requests, and add the ones that work. The last source sweep was on 2026-11-28 (0.13.0 added The Subtitle DB). A workflow checks every source each Monday and opens an issue when one stops working; the last two runs passed. Anyone can help. Anyone can use their own account or key for a source. Nobody has to.
 
 Credits: every source keeps its own name and credit (OpenSubtitles.com, Gestdown and Addic7ed, the Bergamot project and Mozilla, and VLSub as the model for the VLC extension). This project does not claim their work.
 
-Weekly routine: [docs/WEEKLY.md](docs/WEEKLY.md).
+Routine for a source sweep: [docs/WEEKLY.md](docs/WEEKLY.md).
 
 ## Skins
 
@@ -91,6 +93,10 @@ The three are available in English, Spanish and Romanian. The designs are origin
 This project is dedicated to the master, **Obi-Wan Kenobi**. The account that publishes it is called `obywans` in his honour. *Hello there!*
 
 SubtitleHub is a fan tribute and has no link with Lucasfilm or Disney. Star Wars and the names of its characters belong to their owners. The project uses no Star Wars image or logo.
+
+## Contact
+
+obywans@gmail.com
 
 ## License
 
