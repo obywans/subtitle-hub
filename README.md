@@ -6,7 +6,19 @@ Free tools for subtitles. Translate, edit and convert subtitle files in your bro
 
 Spanish: [README.es.md](README.es.md)
 
-Current version: 0.13.2 (see the [Changelog](CHANGELOG.md)). Web app: https://obywans.github.io/subtitle-hub/
+Current version: 0.13.3 (see the [Changelog](CHANGELOG.md)). Web app: https://obywans.github.io/subtitle-hub/
+
+## In plain words
+
+<p align="center"><img src="docs/img/web-app.png" alt="SubtitleHub web app: add a subtitle file, choose a language, start" width="100%"></p>
+
+**What it does:** Subtitles for films and series. Open the web page, add a subtitle file, then translate it, correct it or change its format. A VLC add-on finds subtitles for the film you watch.
+
+**For whom:** Anyone who watches films or series with subtitles.
+
+**Can I use it?** Yes. Open the web page. You need no account and pay nothing. Your files stay on your device.
+
+New to these words? A short glossary (repository, open source, plugin, Docker and more) is on https://obywans.github.io/
 
 ## What it has
 

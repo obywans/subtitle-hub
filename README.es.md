@@ -2,9 +2,21 @@
 
 > **Libre y gratuito. Nadie tiene que registrarse en ningún sitio ni pagar por un servicio gratuito. Sin publicidad. No buscamos mérito ni nombre: cada fuente conserva el suyo.**
 
-Versión actual: 0.13.2 (ver [CHANGELOG.md](CHANGELOG.md)). Aplicación web: https://obywans.github.io/subtitle-hub/
+Versión actual: 0.13.3 (ver [CHANGELOG.md](CHANGELOG.md)). Aplicación web: https://obywans.github.io/subtitle-hub/
 
 Herramientas gratuitas para subtítulos. Traduce, edita y convierte archivos de subtítulos en tu navegador. Tus archivos se quedan en tu dispositivo.
+
+## En palabras sencillas
+
+<p align="center"><img src="docs/img/web-app.png" alt="Aplicación web de SubtitleHub: añade un archivo de subtítulos, elige un idioma y empieza" width="100%"></p>
+
+**Qué hace:** Subtítulos para películas y series. Abre la página web, añade un archivo de subtítulos y tradúcelo, corrígelo o cambia su formato. Un complemento para VLC busca subtítulos para la película que ves.
+
+**Para quién:** Cualquier persona que ve películas o series con subtítulos.
+
+**¿Puedo usarlo?** Sí. Abre la página web. No necesitas cuenta y no pagas nada. Tus archivos se quedan en tu dispositivo.
+
+¿No conoces estas palabras? Hay un glosario corto (repositorio, código abierto, plugin, Docker y más) en https://obywans.github.io/
 
 ## Qué incluye
 

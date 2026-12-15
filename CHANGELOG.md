@@ -2,6 +2,10 @@
 
 Versions follow Semantic Versioning. To release: update the version in `package.json`, move the notes below, then push a tag `vX.Y.Z`. The release workflow packs the VLC extension.
 
+## 0.13.3 (2026-12-15)
+
+- README and README.es: a section "In plain words" for people without technical knowledge, with a screenshot of the web app. The app and the VLC extension do not change, except for the version number.
+
 ## 0.13.2 (2026-12-15)
 
 - Version and date update (2026-12-15). The app and the VLC extension do not change, except for the version number.
