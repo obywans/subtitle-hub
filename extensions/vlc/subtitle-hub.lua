@@ -510,7 +510,10 @@ function SH.os_download(r, target_path, key, body_file, runner)
   return j.remaining and ("Quota left today: " .. tostring(j.remaining)) or "Downloaded"
 end
 
--- Gestdown: free, no account, TV series only (subtitles of Addic7ed). Language names are English names. ------------
+-- Gestdown: free, no account, TV series only (subtitles of Addic7ed). Language names are English names.
+-- Checked against the Gestdown API on 2026-12-22: English, French, Italian, Portuguese (Brazilian),
+-- Dutch, Swedish and Hebrew return subtitles with these exact names. The API gives no validity
+-- answer for the other names (any string returns an empty list), so they stay as they are. ------
 local GD = "https://api.gestdown.info"
 local GD_LANG = {
   ["en"] = "English", ["es"] = "Spanish", ["fr"] = "French", ["de"] = "German", ["it"] = "Italian", ["pt-pt"] = "Portuguese",

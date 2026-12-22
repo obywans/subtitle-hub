@@ -176,6 +176,38 @@ os.remove(gtarget)
 local gbad = SH.download(gl[1], gtarget, nil, TMP .. "/x.json", function() local out = io.open(gtarget, "wb"); out:write("Too Many Requests"); out:close(); return "" end)
 eq(gbad, nil, "gd limit page rejected"); eq(io.open(gtarget, "rb"), nil, "gd bad file removed")
 
+-- Gestdown language names (issue #2). Checked against the Gestdown API on 2026-12-22:
+-- English, French, Italian, Portuguese (Brazilian), Dutch, Swedish and Hebrew return
+-- subtitles with these exact names. The API gives no validity answer for the other
+-- names (any string returns an empty list), so they stay as the standard English names.
+local gd_count = 0
+for _ in pairs(SH.GD_LANG) do gd_count = gd_count + 1 end
+eq(gd_count, 23, "gd lang count")
+local gd_expected = {
+  ["en"] = "English", ["es"] = "Spanish", ["fr"] = "French", ["de"] = "German", ["it"] = "Italian",
+  ["pt-pt"] = "Portuguese", ["pt-br"] = "Portuguese (Brazilian)", ["ro"] = "Romanian", ["ru"] = "Russian",
+  ["nl"] = "Dutch", ["pl"] = "Polish", ["tr"] = "Turkish", ["ar"] = "Arabic", ["zh-cn"] = "Chinese (Simplified)",
+  ["ja"] = "Japanese", ["ko"] = "Korean", ["sv"] = "Swedish", ["el"] = "Greek", ["he"] = "Hebrew",
+  ["hu"] = "Hungarian", ["cs"] = "Czech", ["uk"] = "Ukrainian", ["bg"] = "Bulgarian",
+}
+local gd_wrong = 0
+for code, name in pairs(gd_expected) do
+  if SH.GD_LANG[code] ~= name then gd_wrong = gd_wrong + 1 end
+end
+local gd_extra = 0
+for code in pairs(SH.GD_LANG) do if not gd_expected[code] then gd_extra = gd_extra + 1 end end
+eq(gd_wrong, 0, "gd lang names match the checked table"); eq(gd_extra, 0, "gd lang table has no extra codes")
+local gd_urls = {}
+local gd_fr = SH.gd_search({ query = "The Office (UK)", season = 1, episode = 2 }, { "fr", "pt-br", "zh-cn" }, function(c)
+  gd_urls[#gd_urls + 1] = c
+  if c:find("/shows/search/", 1, true) then return '{"shows":[{"id":"S1","name":"The Office (UK)"}]}' end
+  return '{"matchingSubtitles":[{"subtitleId":"F","version":"v","downloadUri":"/subtitles/download/F"}]}'
+end)
+eq(#gd_fr, 3, "gd three languages")
+eq(gd_urls[2]:find("/subtitles/get/S1/1/2/French", 1, true) ~= nil, true, "gd url uses French")
+eq(gd_urls[3]:find("/subtitles/get/S1/1/2/Portuguese%20%28Brazilian%29", 1, true) ~= nil, true, "gd url encodes Portuguese (Brazilian)")
+eq(gd_urls[4]:find("/subtitles/get/S1/1/2/Chinese%20%28Simplified%29", 1, true) ~= nil, true, "gd url encodes Chinese (Simplified)")
+
 -- YTS-Subs (movies, no account)
 eq(SH.b64decode("aGVsbG8="), "hello", "b64 padded"); eq(SH.b64decode("aGVsbG8gd29ybGQ"), "hello world", "b64 no padding")
 eq(SH.b64decode("aHR0cHM6Ly94LnppcA=="), "https://x.zip", "b64 url")
