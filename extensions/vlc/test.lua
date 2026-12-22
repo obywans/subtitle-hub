@@ -18,6 +18,14 @@ local package_file = assert(io.open("package.json", "rb"))
 local package_text = package_file:read("*a")
 package_file:close()
 local package_version = package_text:match('"version"%s*:%s*"([^"]+)"')
+local lock_file = assert(io.open("package-lock.json", "rb"))
+local lock_text = lock_file:read("*a")
+lock_file:close()
+local lock_version = lock_text:match('"version"%s*:%s*"([^"]+)"')
+if lock_version ~= package_version then
+  fails = fails + 1
+  print("FAIL package-lock.json version: got [" .. tostring(lock_version) .. "] expected [" .. tostring(package_version) .. "]")
+end
 local extension_file = assert(io.open("extensions/vlc/subtitle-hub.lua", "rb"))
 local extension_text = extension_file:read("*a")
 extension_file:close()
