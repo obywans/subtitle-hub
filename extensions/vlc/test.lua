@@ -22,6 +22,16 @@ local lock_file = assert(io.open("package-lock.json", "rb"))
 local lock_text = lock_file:read("*a")
 lock_file:close()
 local lock_version = lock_text:match('"version"%s*:%s*"([^"]+)"')
+for _, readme in ipairs({ "README.md", "README.es.md" }) do
+  local file = assert(io.open(readme, "rb"))
+  local text = file:read("*a")
+  file:close()
+  local shown = text:match("Current version: (%d+%.%d+%.%d+)") or text:match("Versión actual: (%d+%.%d+%.%d+)")
+  if shown ~= package_version then
+    fails = fails + 1
+    print("FAIL " .. readme .. " version: got [" .. tostring(shown) .. "] expected [" .. tostring(package_version) .. "]")
+  end
+end
 if lock_version ~= package_version then
   fails = fails + 1
   print("FAIL package-lock.json version: got [" .. tostring(lock_version) .. "] expected [" .. tostring(package_version) .. "]")
