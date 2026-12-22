@@ -13,6 +13,17 @@ local function eq(a, b, name)
   if a ~= b then fails = fails + 1; print("FAIL " .. name .. ": got [" .. tostring(a) .. "] expected [" .. tostring(b) .. "]") end
 end
 
+-- Release version consistency: the packaged extension must match package.json.
+local package_file = assert(io.open("package.json", "rb"))
+local package_text = package_file:read("*a")
+package_file:close()
+local package_version = package_text:match('"version"%s*:%s*"([^"]+)"')
+local extension_file = assert(io.open("extensions/vlc/subtitle-hub.lua", "rb"))
+local extension_text = extension_file:read("*a")
+extension_file:close()
+local extension_version = extension_text:match('local VERSION = "([^"]+)"')
+eq(package_version, extension_version, "package and VLC versions match")
+
 -- paths and text
 eq(SH.uri_to_path("file:///home/a%20b/c%C3%A9.mkv"), "/home/a b/c\195\169.mkv", "uri unix")
 eq(SH.uri_to_path("file:///C:/Users/x/v.mkv"), "C:/Users/x/v.mkv", "uri windows")
@@ -77,9 +88,9 @@ eq(SH.search_url({ query = "The Matrix", languages = "en", season = 1, episode =
    "https://api.opensubtitles.com/api/v1/subtitles?episode_number=2&languages=en&query=the+matrix&season_number=1", "search_url sorted")
 eq(SH.search_url({ hash = "ABCDEF0123456789", languages = "pt-br" }), "https://api.opensubtitles.com/api/v1/subtitles?languages=pt-br&moviehash=abcdef0123456789", "search_url hash")
 local cmd = SH.curl_cmd("darwin", { url = "https://x/y?a=b&c=d", key = "K", out_file = "/t/it's.srt", follow = true })
-eq(cmd, "curl -s -S --max-time 30 -A 'SubtitleHub v0.13.4' -H 'Api-Key: K' -H 'Accept: application/json' --create-dirs -o '/t/it'\\''s.srt' -L 'https://x/y?a=b&c=d' 2>&1", "curl mac")
+eq(cmd, "curl -s -S --max-time 30 -A 'SubtitleHub v" .. extension_version .. "' -H 'Api-Key: K' -H 'Accept: application/json' --create-dirs -o '/t/it'\\''s.srt' -L 'https://x/y?a=b&c=d' 2>&1", "curl mac")
 cmd = SH.curl_cmd("windows", { url = "https://x/y?a=b&c=d", key = "K", body_file = "C:\\u\\b.json" })
-eq(cmd, 'curl.exe -s -S --max-time 30 -A "SubtitleHub v0.13.4" -H "Api-Key: K" -H "Accept: application/json" -H "Content-Type: application/json" --data-binary "@C:\\u\\b.json" "https://x/y?a=b&c=d" 2>&1', "curl windows")
+eq(cmd, 'curl.exe -s -S --max-time 30 -A "SubtitleHub v' .. extension_version .. '" -H "Api-Key: K" -H "Accept: application/json" -H "Content-Type: application/json" --data-binary "@C:\\u\\b.json" "https://x/y?a=b&c=d" 2>&1', "curl windows")
 
 -- search with a fake runner
 local fake = '{"total_count":3,"data":[{"id":"1","attributes":{"language":"es","release":"Rel A","download_count":10,"files":[{"file_id":11,"file_name":"a"}]}},'
@@ -389,7 +400,7 @@ activate()
 local function plain(t) return (t:gsub("<[^>]+>", "")) end -- skin colors are HTML in labels
 local function find_label(prefix) for _, wd in ipairs(widgets) do if wd.kind == "label" and plain(wd.text):sub(1, #prefix) == prefix then return wd end end end
 eq(plain(find_label("Dedicated").text):find("Obi-Wan Kenobi", 1, true) ~= nil, true, "the dedication to Obi-Wan Kenobi is in the window (default skin)")
-eq(plain(find_label("SubtitleHub V").text), "SubtitleHub V0.13.4 - free and open, no sign-up, no ads", "version shown")
+eq(plain(find_label("SubtitleHub V").text), "SubtitleHub V" .. extension_version .. " - free and open, no sign-up, no ads", "version shown")
 local title_input, list_widget
 for _, wd in ipairs(widgets) do
   if wd.kind == "input" and wd.text == "sh-video" then title_input = wd end

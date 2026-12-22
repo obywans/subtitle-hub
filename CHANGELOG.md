@@ -2,6 +2,11 @@
 
 Versions follow Semantic Versioning. To release: update the version in `package.json`, move the notes below, then push a tag `vX.Y.Z`. The release workflow packs the VLC extension.
 
+## 0.13.6 (2026-12-22)
+
+- Corrected the VLC extension version used by the self-update check. Version 0.13.5 changed `package.json` but left the extension at 0.13.4, so the updater correctly rejected the downloaded file.
+- Added a regression test that fails when `package.json` and the VLC extension declare different versions.
+
 ## 0.13.5 (2026-12-22)
 
 - Sync lockfile with current dependency resolutions. The app and the VLC extension do not change, except for the version number.
