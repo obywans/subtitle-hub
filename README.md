@@ -6,7 +6,7 @@ Free tools for subtitles. Translate, edit and convert subtitle files in your bro
 
 Spanish: [README.es.md](README.es.md)
 
-Current version: 0.13.3 (see the [Changelog](CHANGELOG.md)). Web app: https://obywans.github.io/subtitle-hub/
+Current version: 0.13.6 (see the [Changelog](CHANGELOG.md)). Web app: https://obywans.github.io/subtitle-hub/
 
 ## In plain words
 
