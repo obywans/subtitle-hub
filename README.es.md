@@ -22,7 +22,8 @@ Herramientas gratuitas para subtítulos. Traduce, edita y convierte archivos de 
 
 - **Aplicación web** (GitHub Pages, sin servidor): arrastra varios archivos, convierte entre SRT, VTT, ASS, SSA, SUB (MicroDVD) y SBV, traduce temporadas completas, descarga por separado o en ZIP, edita con deshacer y rehacer, busca y reemplaza, desplaza y re-sincroniza, divide y une, revisa solapamientos y previsualiza sobre un vídeo local.
 - **Traducción en tu dispositivo:** Bergamot (el motor de Firefox Translations) corre en WebAssembly. Sin clave de API. Sin coste. Solo se descargan los archivos del modelo, una vez.
-- **Extensión de VLC (VLC 3):** lee el vídeo que suena, calcula su hash, abre la aplicación web y carga el subtítulo que la aplicación guardó junto al vídeo.
+- **Extensión de VLC (VLC 3):** funciona como VLSub OpenSubtitles.com, con varias fuentes en una sola lista (OpenSubtitles.com, Gestdown, YTS-Subs, The Subtitle DB). Busca por hash o por nombre, descarga y carga los subtítulos dentro de VLC. Un botón abre la aplicación web para traducir en tu dispositivo. Ver [docs/SOURCES.md](docs/SOURCES.md).
+- **Idiomas de la interfaz:** inglés, español y rumano (extensión de VLC y aplicación web).
 
 ## Gratis: qué significa aquí
 
@@ -30,6 +31,22 @@ Herramientas gratuitas para subtítulos. Traduce, edita y convierte archivos de 
 - La traducción local cubre 11 idiomas. Los demás pares pasan por inglés. La calidad es menor que la de los modelos grandes en línea.
 - MyMemory es opcional, tiene cuota diaria y envía tu texto fuera. Está apagado hasta que aceptes.
 - La búsqueda en OpenSubtitles necesita tu propia clave gratuita. El servicio fija cuotas y condiciones.
+
+## Instalar la extensión de VLC
+
+Windows (PowerShell):
+
+```powershell
+irm https://raw.githubusercontent.com/obywans/subtitle-hub/main/scripts/install.ps1 | iex
+```
+
+macOS y Linux (Terminal):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/obywans/subtitle-hub/main/scripts/install.sh | sh
+```
+
+El script cierra VLC si está abierto, instala la extensión y vuelve a abrirlo. En macOS: menú VLC, Extensiones. En Windows y Linux: Ver, SubtitleHub. Detalles (en inglés): [docs/vlc.md](docs/vlc.md).
 
 ## Dedicatoria
 

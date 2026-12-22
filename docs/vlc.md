@@ -35,7 +35,7 @@ The window shows "SubtitleHub v..." at the bottom. Check that the version matche
 - macOS: `~/Library/Application Support/org.videolan.vlc/lua/extensions/`
 - Linux: `~/.local/share/vlc/lua/extensions/`
 
-`curl` is needed only for OpenSubtitles.com (see "Console windows on Windows"). Windows 10 and 11 have `curl.exe` in System32. To check, run `curl.exe --version` in PowerShell. Windows 10 and 11 have `curl.exe` in System32. To check, run `curl.exe --version` in PowerShell.
+`curl` is needed only for OpenSubtitles.com (see "Console windows on Windows"). Windows 10 and 11 have `curl.exe` in System32. To check, run `curl.exe --version` in PowerShell.
 
 ## Interface language
 
@@ -76,7 +76,7 @@ The update trusts the GitHub account that publishes the releases (`obywans/subti
 1. Play a local video.
 2. Open the extension (see "Where to find it in VLC").
 3. Choose up to three languages (the first has priority; the system language is the first choice on a new install). Click **Search by hash** (exact match for this file) or **Search by name** (title, season and episode are filled from the file name).
-4. Pick a result in the list. It shows the source (OS or GD) and marks: `*` exact hash match, `T` trusted, `HD`, `HI` hearing impaired, `AI` or `MT` machine translated, download count and rating. If the hash finds nothing, the extension searches by name. **Search by name** asks GuessIt (an OpenSubtitles tool) for title, season and episode when you did not edit them.
+4. Pick a result in the list. It shows the source (OS, GD, YT or TS) and marks: `*` exact hash match, `T` trusted, `HD`, `HI` hearing impaired, `AI` or `MT` machine translated, download count and rating. If the hash finds nothing, the extension searches by name. **Search by name** asks GuessIt (an OpenSubtitles tool) for title, season and episode when you did not edit them.
 5. Click **Download selected**. The file is saved next to the video as `<video>.<language>.srt` and loads at once. An existing file is never replaced: the new one gets a number (`.2.srt`).
 
 **Settings** (button in the window): your OpenSubtitles.com user and password (optional, raises the quota), your own API key (optional), download behavior ("Save and load", "Load only", "Save only"), language code in the file name, remove tags, and which sources to use. The password is stored as plain text in `subtitle-hub.conf` (private file on macOS and Linux).
