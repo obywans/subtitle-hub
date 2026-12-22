@@ -2,6 +2,10 @@
 
 Versions follow Semantic Versioning. To release: update the version in `package.json`, move the notes below, then push a tag `vX.Y.Z`. The release workflow packs the VLC extension.
 
+## 0.13.5 (2026-12-22)
+
+- Sync lockfile with current dependency resolutions. The app and the VLC extension do not change, except for the version number.
+
 ## 0.13.4 (2026-12-15)
 
 - Dependency update: fflate 0.8.4, vite 8.4.4 (patch releases). npm audit: 0 vulnerabilities. The app and the VLC extension do not change, except for the version number.
