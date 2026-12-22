@@ -2,6 +2,12 @@
 
 Versions follow Semantic Versioning. To release: update the version in `package.json`, move the notes below, then push a tag `vX.Y.Z`. The release workflow packs the VLC extension.
 
+## 0.13.7 (2026-12-22)
+
+- No change in behavior. The VLC extension differs from 0.13.6 only in its version number.
+- Documentation: added The Subtitle DB to the README, completed the Spanish README and removed a duplicate sentence in the VLC guide.
+- Tests now check the version in `package-lock.json` and both READMEs.
+
 ## 0.13.6 (2026-12-22)
 
 - Corrected the VLC extension version used by the self-update check. Version 0.13.5 changed `package.json` but left the extension at 0.13.4, so the updater correctly rejected the downloaded file.
