@@ -2,6 +2,12 @@
 
 Versions follow Semantic Versioning. To release: update the version in `package.json`, move the notes below, then push a tag `vX.Y.Z`. The release workflow packs the VLC extension.
 
+## Unreleased (web app only, 2026-12-31)
+
+- The page fits the width of a phone. The list of translation engines was wider than the screen.
+- Screen readers find the main area and the tabs of the page.
+- The VLC extension does not change, so there is no new version.
+
 ## 0.13.7 (2026-12-22)
 
 - No change in behavior. The VLC extension differs from 0.13.6 only in its version number.
