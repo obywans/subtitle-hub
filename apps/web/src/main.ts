@@ -23,9 +23,10 @@ function render() {
   const view = state.tab === "files" ? filesView() : state.tab === "editor" ? editorView() : state.tab === "sources" ? sourcesView() : settingsView();
   app.replaceChildren(
     h("header", {}, getSkin() !== "classic" ? h("p", { class: "intro" }, t("farAway")) : null, h("h1", { "aria-label": t("appName") }, ...nameParts(t("appName"))), h("p", { class: "tagline" }, t("tagline"))),
-    h("nav", { role: "tablist", "aria-label": t("appName") }, ...TABS.map(([id, key]) =>
+    h("main", {},
+      h("div", { class: "tabs", role: "tablist", "aria-label": t("appName") }, ...TABS.map(([id, key]) =>
       h("button", { role: "tab", id: "tab-" + id, "aria-selected": String(state.tab === id), class: state.tab === id ? "tab on" : "tab", onclick: () => { state.tab = id; notify(); } }, t(key)))),
-    h("main", { role: "tabpanel", "aria-labelledby": "tab-" + state.tab }, view),
+      h("div", { role: "tabpanel", "aria-labelledby": "tab-" + state.tab }, view)),
     h("footer", {}, t("footer") + " · SubtitleHub V" + __APP_VERSION__, h("br"), t("tribute")));
   if (keep) document.getElementById(keep)?.focus();
 }
