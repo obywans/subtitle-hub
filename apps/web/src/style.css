@@ -83,6 +83,7 @@ footer br+*,footer{line-height:1.7}
 .toast.error{border-color:var(--bad);box-shadow:0 0 14px rgba(255,107,99,.45)}.toast.error strong{color:var(--bad)}
 @media (max-width:600px){.file .actions{width:100%}.field.col{min-width:100%}h1{letter-spacing:.18em}}
 @media (prefers-reduced-motion:reduce){.intro{animation:none}}
+:root:not(.fresh) .intro{animation:none}
 @media (prefers-reduced-motion:no-preference){.btn{transition:border-color .15s,box-shadow .15s}}
 
 /* Skin "classic": the plain look, no stars, no glow, no film wording. */

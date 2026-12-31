@@ -6,6 +6,7 @@ Versions follow Semantic Versioning. To release: update the version in `package.
 
 - The page fits the width of a phone. The list of translation engines was wider than the screen.
 - The page no longer moves sideways during the entrance animation.
+- The first line plays its entrance animation once, not each time you change the tab.
 - Screen readers find the main area and the tabs of the page.
 - The VLC extension does not change, so there is no new version.
 
