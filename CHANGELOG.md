@@ -5,6 +5,7 @@ Versions follow Semantic Versioning. To release: update the version in `package.
 ## Unreleased (web app only, 2026-12-31)
 
 - The page fits the width of a phone. The list of translation engines was wider than the screen.
+- The page no longer moves sideways during the entrance animation.
 - Screen readers find the main area and the tabs of the page.
 - The VLC extension does not change, so there is no new version.
 

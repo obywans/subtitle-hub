@@ -25,6 +25,8 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
 #app{max-width:1000px;margin:0 auto;padding:1rem}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 header{text-align:center;margin-bottom:.5rem}
+/* The entrance animation starts larger than the screen. */
+#app{overflow-x:clip}
 .intro{margin:.2rem 0 0;color:var(--acc);font-style:italic;font-size:.95rem;animation:intro 2.4s ease-out both}
 h1{margin:.1rem 0;font:700 clamp(1.8rem,5vw,2.8rem)/1.1 "Trebuchet MS","Franklin Gothic Medium",Arial,sans-serif;text-transform:uppercase;letter-spacing:.32em;color:var(--gold);text-shadow:0 0 14px rgba(255,210,74,.45)}
 :root[data-theme="light"] h1{text-shadow:none}
